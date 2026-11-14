@@ -1,0 +1,16 @@
+{
+  "name": "@pdb/phone",
+  "version": "1.0.0",
+  "description": "Please describe the basic information.",
+  "main": "",
+  "author": "",
+  "license": "",
+  "dependencies": {
+    '@pdb/coin': "file:../../features/coin",
+    '@pdb/community': "file:../../features/community",
+    '@pdb/home': "file:../../features/home",
+    '@pdb/message': "file:../../features/message",
+    '@pdb/mine': "file:../../features/mine",
+    '@pdb/run': "file:../../features/run",
+  }
+}
