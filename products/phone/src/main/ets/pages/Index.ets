@@ -16,6 +16,7 @@ struct Index {
       Message()
       Mine()
       Run()
+      Text('我这是26.11.14 11:03测试的一条Git命令是否好用')
     }
   }
 }
