@@ -1,3 +1,5 @@
+import { HMRouter } from '@hadss/hmrouter';
+
 interface NoticeSection {
     title: string;
     paras: string[];
@@ -73,9 +75,10 @@ const SECTIONS: NoticeSection[] = [
         ]
     }
 ];
-@Entry
+// @Entry
+@HMRouter({pageUrl:'SportSafetyNoticePage'})
 @ComponentV2
-struct SportSafetyNoticePage{
+export struct SportSafetyNoticePage{
     build(){
         Column() {
             Scroll() {

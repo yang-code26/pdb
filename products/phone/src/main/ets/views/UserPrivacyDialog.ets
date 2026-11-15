@@ -1,3 +1,5 @@
+import { HMRouterMgr } from '@hadss/hmrouter'
+
 @Entry
 @ComponentV2
 struct UserPrivacyDialog{
@@ -14,13 +16,28 @@ struct UserPrivacyDialog{
                 Span('欢迎来到跑道白！为了更好地保障您的权益，同时遵守相关监管要求，我们制定了')
                 Span('《跑道白用户服务协议》')
                   .fontColor(Color.Red)
-                  .onClick(() => {})
+                  .onClick(() => {
+                    HMRouterMgr.push({
+                      navigationId:'mainNavigation',
+                      pageUrl:'UserAgreementPage'
+                    })
+                  })
                 Span('《跑道白隐私政策》')
                   .fontColor(Color.Red)
-                  .onClick(() => {})
+                  .onClick(() => {
+                    HMRouterMgr.push({
+                      navigationId:'mainNavigation',
+                      pageUrl:'PrivacyPolicyPage'
+                    })
+                  })
                 Span('《跑道白校园运动安全告知》')
                   .fontColor(Color.Red)
-                  .onClick(() => {})
+                  .onClick(() => {
+                    HMRouterMgr.push({
+                      navigationId:'mainNavigation',
+                      pageUrl:'SportSafetyNoticePage'
+                    })
+                  })
                 Span('，特向您说明如下：')
               }
               Text('1.为了记录您的跑步轨迹并在校园排行榜中展示，我们可能申请您的位置权限（含后台定位），您有权拒绝或取消授权，不影响其他功能的正常使用；')
@@ -34,6 +51,12 @@ struct UserPrivacyDialog{
         .margin({bottom:10})
         Column({space:5}){
           Button('同意')
+            .onClick(() => {
+              HMRouterMgr.push({
+                navigationId:'mainNavigation',
+                pageUrl:''
+              })
+            })
             .width('100%')
             .height(35)
             .backgroundColor(Color.Red)

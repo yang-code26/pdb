@@ -1,3 +1,4 @@
+import { HMRouter } from '@hadss/hmrouter';
 
 interface PolicySection {
   title: string;
@@ -101,9 +102,10 @@ const SECTIONS: PolicySection[] = [
     ]
   }
 ];
-@Entry
+@HMRouter({pageUrl:'PrivacyPolicyPage'})
+// @Entry
 @ComponentV2
-struct PrivacyPolicyPage {
+export struct PrivacyPolicyPage {
   build() {
     Column() {
       Scroll() {
