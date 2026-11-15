@@ -1,4 +1,4 @@
-import { HMRouter } from '@hadss/hmrouter';
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter';
 
 interface PolicySection {
   title: string;
@@ -110,6 +110,12 @@ export struct PrivacyPolicyPage {
     Column() {
       Scroll() {
         Column() {
+          SymbolGlyph($r('sys.symbol.chevron_left'))
+            .fontSize(26)
+            .fontColor(['#333333'])
+            .onClick(() => {
+              HMRouterMgr.pop()
+            })
           Text('跑道白隐私政策')
             .fontWeight(FontWeight.Bold)
             .fontSize(24)

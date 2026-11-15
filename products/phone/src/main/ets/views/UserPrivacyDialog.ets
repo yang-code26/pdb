@@ -1,8 +1,9 @@
-import { HMRouterMgr } from '@hadss/hmrouter'
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
+import { PreferencesUtil } from '@pura/harmony-utils'
 
-@Entry
+@HMRouter({ pageUrl: 'UserPrivacyDialog', dialog: true })
 @ComponentV2
-struct UserPrivacyDialog{
+export struct UserPrivacyDialog{
   build() {
     Stack(){
       Column(){
@@ -51,16 +52,21 @@ struct UserPrivacyDialog{
         .margin({bottom:10})
         Column({space:5}){
           Button('同意')
-            .onClick(() => {
+            .onClick(async () => {
+              await PreferencesUtil.put('privacy', true)
               HMRouterMgr.push({
-                navigationId:'mainNavigation',
-                pageUrl:''
+                navigationId:"mainNavigation",
+                pageUrl:"LoginPage"
               })
             })
             .width('100%')
             .height(35)
             .backgroundColor(Color.Red)
           Button('不同意')
+            .onClick(async () => {
+              await PreferencesUtil.put('privacy', false)
+              HMRouterMgr.pop()
+            })
             .width('100%')
             .height(35)
             .backgroundColor(Color.Gray)
