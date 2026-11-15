@@ -1,6 +1,8 @@
+import { ShenXinPage } from '../pages/ShanXinPage';
+
 @ComponentV2
 export struct Message {
   build() {
-    Text('我是Message')
+    ShenXinPage()
   }
 }
