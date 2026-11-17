@@ -1,79 +1,30 @@
 import axios, { AxiosResponse } from '@ohos/axios';
-import { MsgDetailView, MsgItem } from './MsgDetailPage';
+import { EMPTY_MSG, EMPTY_SUMMARY, IdBody, ListResp, MSG_TITLES, MsgItem, NoticeResp, TypeBody,
+  UnreadResp } from '../model/MsgModel';
+import { MsgListView } from '../views/MsgListView';
+import { MsgDetailPage } from './MsgDetailPage';
 
-// 下面每个请求里都写着完整地址，一共 7 处。
-// 用 DevEco「预览器」跑：保留 localhost 不动；
-// 用「模拟器」跑：把 7 处 localhost 全部改成 10.0.2.2；
-// 用「真机」跑：把 7 处 localhost 全部改成 192.168.0.125（手机和电脑连同一个 WiFi）。
-// 改法：Ctrl+H 全部替换。
+const BASE_URL: string = 'http://localhost:3000';
 
-interface ByTypeData {
-  unread: number;
-  byType: Record<string, number>;
-}
-
-interface UnreadResp {
-  code: number;
-  msg: string;
-  data: ByTypeData;
-}
-
-interface ListResp {
-  code: number;
-  msg: string;
-  data: MsgItem[];
-}
-
-interface NoticeData {
-  id: number;
-  title: string;
-  content: string;
-  create_time: string;
-}
-
-interface NoticeResp {
-  code: number;
-  msg: string;
-  data: NoticeData;
-}
-
-interface TypeBody {
-  type: number;
-}
-
-interface IdBody {
-  id: number;
-}
-@Entry
 @ComponentV2
 export struct ShenXinPage {
-  // ---------- 闪信首页 ----------
   @Local unreads: number[] = [0, 0, 0, 0, 0, 0];
-  @Local summaries: string[] = [
-    '你的阳光跑成绩已发布',
-    '「傍晚的跑道」收到 12 个新赞',
-    '有人回复了你的跑步日记',
-    '阳光跑奖励 +20 已到账',
-    '恭喜获得：金币翻倍卡',
-    '你升至本院系第 8 名'
-  ];
-  @Local noticeText: string = '本周日（11/16）校运会 5km 环校跑报名截止，完成可计 2 次阳光跑。请携带校园卡于 6:30 前到南门集合点签到，路线途经图书馆—东操—北门，全程设 3 个打卡点，未完成签到者不计入成绩。';
-  @Local noticeTime: string = '昨天 17:42 · 体育教学部';
+  @Local summaries: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
+    EMPTY_SUMMARY, EMPTY_SUMMARY];
+  @Local noticeText: string = '正在读取公告…';
+  @Local noticeTime: string = '';
   @Local open: boolean = false;
+  @Local homeFailed: boolean = false;
 
-  // ---------- 分类消息列表 ----------
   @Local showList: boolean = false;
-  @Local type: number = 0;
-  @Local title: string = '';
+  @Local listTitle: string = '';
+  @Local type: number = 1;
   @Local items: MsgItem[] = [];
-  dashes: number[] = [1, 2, 3, 4, 5, 6, 7];
+  @Local listLoading: boolean = false;
+  @Local listFailed: boolean = false;
 
-  // ---------- 单条消息详情 ----------
-  @Local showUser: boolean = false;
-  @Local uName: string = '';
-  @Local uText: string = '';
-  @Local uTime: string = '';
-  @Local uKind: string = '';
+  @Local showDetail: boolean = false;
+  @Local curItem: MsgItem = EMPTY_MSG;
 
   icons: Resource[] = [
     $r('app.media.ic_flag_24'),
@@ -83,39 +34,44 @@ export struct ShenXinPage {
     $r('app.media.ic_trophy_24'),
     $r('app.media.ic_rank_24')
   ];
-  titles: string[] = ['成绩通知', '收到的赞', '评论', '金币变动', '寻宝结果', '榜单动态'];
 
-  aboutToAppear() {
+  aboutToAppear(): void {
     this.loadUnread();
-    this.loadLatest();
+    this.loadSummaries();
     this.loadNotice();
   }
 
-  // 六类红点：页面第 i 格 -> 后端 type = i + 1
   loadUnread() {
-    axios.get('http://localhost:3000/message/hxy/findUnread')
+    axios.get(`${BASE_URL}/message/hxy/findUnread`)
       .then((res: AxiosResponse) => {
         let obj: UnreadResp = res.data as UnreadResp;
-        this.unreads = [
-          obj.data.byType['1'],
-          obj.data.byType['2'],
-          obj.data.byType['3'],
-          obj.data.byType['4'],
-          obj.data.byType['5'],
-          obj.data.byType['6']
-        ];
+        this.homeFailed = false;
+        if (obj.code === 0) {
+          this.unreads = [
+            obj.data.byType['1'],
+            obj.data.byType['2'],
+            obj.data.byType['3'],
+            obj.data.byType['4'],
+            obj.data.byType['5'],
+            obj.data.byType['6']
+          ];
+        }
       })
       .catch((err: Object) => {
-        console.error('未读数请求失败');
+        this.homeFailed = true;
+        console.error('未读数请求失败，可能后端没启动');
       });
   }
 
-  // 每类最新一条，替换列表下面那行灰色摘要
-  loadLatest() {
-    axios.get('http://localhost:3000/message/hxy/findList?type=0&page=1')
+  loadSummaries() {
+    axios.get(`${BASE_URL}/message/hxy/findList?type=0&page=1`)
       .then((res: AxiosResponse) => {
         let obj: ListResp = res.data as ListResp;
-        let sums: string[] = this.summaries;
+        if (obj.code !== 0) {
+          return;
+        }
+        let sums: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
+          EMPTY_SUMMARY, EMPTY_SUMMARY];
         let seen: boolean[] = [false, false, false, false, false, false];
         obj.data.forEach((it: MsgItem) => {
           let idx: number = it.type - 1;
@@ -127,52 +83,59 @@ export struct ShenXinPage {
         this.summaries = sums;
       })
       .catch((err: Object) => {
-        console.error('消息列表请求失败');
+        console.error('摘要请求失败，可能后端没启动');
       });
   }
 
-  // 公告卡正文与时间
   loadNotice() {
-    axios.get('http://localhost:3000/message/hxy/findNotice')
+    axios.get(`${BASE_URL}/message/hxy/findNotice`)
       .then((res: AxiosResponse) => {
         let obj: NoticeResp = res.data as NoticeResp;
         if (obj.code === 0) {
           this.noticeText = obj.data.content;
           this.noticeTime = obj.data.create_time + ' · 体育教学部';
+        } else {
+          this.noticeText = obj.msg.length > 0 ? obj.msg : '暂无公告';
+          this.noticeTime = '';
         }
       })
       .catch((err: Object) => {
+        this.noticeText = '公告读取失败，请确认后端（3000 端口）已启动';
+        this.noticeTime = '';
         console.error('公告请求失败');
       });
   }
 
-  // 全部已读
   readAllDone() {
     let body: TypeBody = { type: 0 };
-    axios.post('http://localhost:3000/message/hxy/readAll', body)
+    axios.post(`${BASE_URL}/message/hxy/readAll`, body)
       .then((res: AxiosResponse) => {
-        this.unreads = [0, 0, 0, 0, 0, 0];
         this.loadUnread();
+        this.loadSummaries();
+        if (this.showList) {
+          this.loadList(false);
+        }
       })
       .catch((err: Object) => {
         console.error('全部已读请求失败');
       });
   }
 
-  // 点某一类：清该类红点 + 拉该类消息
   openCategory(i: number) {
-    this.type = i;
-    this.title = this.titles[i];
+    this.type = i + 1;
+    this.listTitle = MSG_TITLES[i];
     this.items = [];
+    this.listFailed = false;
+    this.listLoading = true;
     this.showList = true;
-    this.showUser = false;
-    this.readAllOfType();
-    this.loadList();
+    this.showDetail = false;
+    this.markReadByType();
+    this.loadList(true);
   }
 
-  readAllOfType() {
-    let body: TypeBody = { type: 0 };
-    axios.post('http://localhost:3000/message/hxy/readAll', body)
+  markReadByType() {
+    let body: TypeBody = { type: this.type };
+    axios.post(`${BASE_URL}/message/hxy/readAll`, body)
       .then((res: AxiosResponse) => {
         console.info('已读提交完成');
       })
@@ -181,43 +144,37 @@ export struct ShenXinPage {
       });
   }
 
-  // 六类各写一条完整地址，用 if / else 选
-  loadList() {
-    let url: string = '';
-    if (this.type === 0) {
-      url = 'http://localhost:3000/message/hxy/findList?type=1&page=1';
-    } else if (this.type === 1) {
-      url = 'http://localhost:3000/message/hxy/findList?type=2&page=1';
-    } else if (this.type === 2) {
-      url = 'http://localhost:3000/message/hxy/findList?type=3&page=1';
-    } else if (this.type === 3) {
-      url = 'http://localhost:3000/message/hxy/findList?type=4&page=1';
-    } else if (this.type === 4) {
-      url = 'http://localhost:3000/message/hxy/findList?type=5&page=1';
-    } else {
-      url = 'http://localhost:3000/message/hxy/findList?type=6&page=1';
+  loadList(showLoading: boolean) {
+    if (showLoading) {
+      this.listLoading = true;
     }
-
-    axios.get(url)
+    axios.get(`${BASE_URL}/message/hxy/findList?type=${this.type}&page=1`)
       .then((res: AxiosResponse) => {
         let obj: ListResp = res.data as ListResp;
-        this.items = obj.data;
+        this.listLoading = false;
+        if (obj.code === 0) {
+          this.items = obj.data;
+          this.listFailed = false;
+        } else {
+          this.listFailed = true;
+        }
       })
       .catch((err: Object) => {
-        console.error('消息列表请求失败');
+        this.listLoading = false;
+        this.listFailed = true;
+        console.error('消息列表请求失败，可能后端没启动');
       });
   }
 
-  // 点某一条：标已读 + 显示详情
   openItem(item: MsgItem) {
+    this.curItem = item;
+    this.showDetail = true;
+
     let body: IdBody = { id: item.id };
-    axios.post('http://localhost:3000/message/hxy/read', body)
+    axios.post(`${BASE_URL}/message/hxy/read`, body)
       .then((res: AxiosResponse) => {
-        this.uName = item.title;
-        this.uText = item.content;
-        this.uTime = item.time;
-        this.uKind = this.title;
-        this.showUser = true;
+        this.loadUnread();
+        this.loadList(false);
       })
       .catch((err: Object) => {
         console.error('已读请求失败');
@@ -227,39 +184,42 @@ export struct ShenXinPage {
   build() {
     Column() {
 
-      // ================= 一、分类消息列表 / 单条详情（在 MsgDetailPage.ets 里画）=================
       if (this.showList) {
         Column() {
-          MsgDetailView({
-            title: this.title,
-            items: this.items,
-            showUser: this.showUser,
-            uName: this.uName,
-            uText: this.uText,
-            uTime: this.uTime,
-            uKind: this.uKind,
-            dashes: this.dashes,
-            onBack: () => {
-              this.showList = false;
-              this.loadUnread();
-            },
-            onItemClick: (item: MsgItem) => {
-              this.openItem(item);
-            },
-            onRetry: () => {
-              this.loadList();
-            },
-            onCloseDetail: () => {
-              this.showUser = false;
-            }
-          })
+          if (this.showDetail) {
+            MsgDetailPage({
+              item: this.curItem,
+              kind: this.listTitle,
+              onBack: () => {
+                this.showDetail = false;
+              }
+            })
+          } else {
+            MsgListView({
+              title: this.listTitle,
+              items: this.items,
+              loading: this.listLoading,
+              failed: this.listFailed,
+              onBack: () => {
+                this.showList = false;
+                this.showDetail = false;
+                this.loadUnread();
+                this.loadSummaries();
+              },
+              onItemClick: (item: MsgItem) => {
+                this.openItem(item);
+              },
+              onRetry: () => {
+                this.loadList(true);
+              }
+            })
+          }
         }
         .width('100%')
         .height('100%')
         .backgroundColor('#F2F4F6')
       }
 
-      // ================= 二、闪信首页 =================
       else {
         Column() {
           Row() {
@@ -280,8 +240,16 @@ export struct ShenXinPage {
           }
           .width('100%')
 
+          if (this.homeFailed) {
+            Text('没连上后端（3000 端口），先在 D:\\pdb-server 跑 npm run dev')
+              .fontSize(10.5)
+              .fontColor('#B4472E')
+              .width('100%')
+              .padding({ left: 2, top: 6 })
+          }
+
           Column() {
-            ForEach(this.titles, (title: string, i: number) => {
+            ForEach(MSG_TITLES, (title: string, i: number) => {
               Row() {
                 Row() {
                   Image(this.icons[i])
@@ -316,11 +284,15 @@ export struct ShenXinPage {
                 .alignItems(HorizontalAlign.Start)
 
                 if (this.unreads[i] > 0) {
-                  Text()
-                    .width(8)
-                    .height(8)
-                    .borderRadius(4)
+                  Text(this.unreads[i].toString())
+                    .width(18)
+                    .height(18)
+                    .borderRadius(9)
                     .backgroundColor('#8E2F22')
+                    .fontSize(9)
+                    .fontColor('#FFFFFF')
+                    .textAlign(TextAlign.Center)
+                    .margin({ left: 6 })
                 }
               }
               .width('100%')
@@ -330,7 +302,7 @@ export struct ShenXinPage {
                 this.openCategory(i);
               })
 
-              if (i < this.titles.length - 1) {
+              if (i < MSG_TITLES.length - 1) {
                 Divider()
                   .strokeWidth(1)
                   .color('#E4E9ED')
@@ -344,7 +316,6 @@ export struct ShenXinPage {
           .shadow({ radius: 20, color: 'rgba(22,50,79,0.06)', offsetX: 0, offsetY: 6 })
           .margin({ top: 12 })
 
-          // ---------- 官方公告卡 ----------
           Column() {
             Text('体育部 · 官方公告')
               .fontSize(12)
