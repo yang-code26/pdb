@@ -54,95 +54,221 @@ export struct Home {
         .backgroundColor(HomeStyle.primary)
         .borderRadius(HomeStyle.cardRadius)
 
-        //       // 3. 六个快捷入口
-        //       Column({ space: 12 }) {
-        //         Row() {
-        //           Text('快捷入口')
-        //             .fontSize(HomeStyle.sectionTitleSize)
-        //             .fontWeight(FontWeight.Bold)
-        //             .fontColor(HomeStyle.title)
-        //
-        //           Blank()
-        //
-        //           Text('全部功能')
-        //             .fontSize(11)
-        //             .fontColor(HomeStyle.secondary)
-        //         }
-        //         .width('100%')
-        //
-        //         Row() {
-        //           this.Shortcut('🏃', '阳光跑')
-        //           this.Shortcut('📍', '校园跑')
-        //           this.Shortcut('✓', '完成打卡')
-        //         }
-        //         .width('100%')
-        //         .justifyContent(FlexAlign.SpaceBetween)
-        //
-        //         Row() {
-        //           this.Shortcut('🏆', '排行榜')
-        //           this.Shortcut('👟', '跑鞋装')
-        //           this.Shortcut('🎓', '体育学分')
-        //         }
-        //         .width('100%')
-        //         .justifyContent(FlexAlign.SpaceBetween)
-        //       }
-        //       .width('100%')
-        //       .padding(14)
-        //       .backgroundColor(HomeStyle.white)
-        //       .borderRadius(HomeStyle.cardRadius)
-        //
-        //       // 4. 闪金币和今日任务
-        //       Row({ space: 10 }) {
-        //
-        //         Column({ space: 8 }) {
-        //           Text('我的闪金币')
-        //             .fontSize(11)
-        //             .fontColor(HomeStyle.secondary)
-        //
-        //           Text('128')
-        //             .fontSize(30)
-        //             .fontWeight(FontWeight.Bold)
-        //             .fontColor(HomeStyle.gold)
-        //
-        //           Text('点击查看金币明细  ›')
-        //             .fontSize(10)
-        //             .fontColor(HomeStyle.secondary)
-        //         }
-        //         .layoutWeight(3)
-        //         .height(100)
-        //         .padding(14)
-        //         .alignItems(HorizontalAlign.Start)
-        //         .justifyContent(FlexAlign.Center)
-        //         .backgroundColor(HomeStyle.white)
-        //         .borderRadius(HomeStyle.cardRadius)
-        //
-        //         Column({ space: 8 }) {
-        //           Text('今日任务')
-        //             .fontSize(13)
-        //             .fontWeight(FontWeight.Bold)
-        //             .fontColor(HomeStyle.title)
-        //
-        //           Text('完成一次校园跑')
-        //             .fontSize(10)
-        //             .fontColor(HomeStyle.secondary)
-        //
-        //           Button('去完成')
-        //             .fontSize(10)
-        //             .fontColor(HomeStyle.white)
-        //             .backgroundColor(HomeStyle.red)
-        //             .borderRadius(16)
-        //             .height(28)
-        //         }
-        //         .layoutWeight(2)
-        //         .height(100)
-        //         .padding(12)
-        //         .alignItems(HorizontalAlign.Start)
-        //         .justifyContent(FlexAlign.Center)
-        //         .backgroundColor(HomeStyle.white)
-        //         .borderRadius(HomeStyle.cardRadius)
-        //       }
-        //       .width('100%')
-        //
+        // 3. 闪金币和今日任务
+
+
+        Row({ space: 10 }) {
+          // 我的闪金币卡
+          Column() {
+            Row() {
+
+              // 左侧：金币信息
+              Column({ space: 6 }) {
+
+                // 标题
+                Text('我的闪金币')
+                  .fontSize(13)
+                  .fontColor('#5C6B75')
+                  .width('100%')
+
+                // 金币余额
+                Text('200')
+                  .fontSize(30)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(HomeStyle.gold)
+                  .width('100%')
+
+                // 金币进度条
+                Stack({ alignContent: Alignment.Start }) {
+                  Row()
+                    .width('100%')
+                    .height(6)
+                    .backgroundColor(HomeStyle.border)
+                    .borderRadius(3)
+
+                  Row()
+                    .width('52%')
+                    .height(6)
+                    .backgroundColor(HomeStyle.gold)
+                    .borderRadius(3)
+                }
+                .width('100%')
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
+              // 右侧：去任务按钮
+              Button() {
+                Text('去任\n务')
+                  .fontSize(15)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(HomeStyle.white)
+                  .textAlign(TextAlign.Center)
+              }
+              .width(68)
+              .height(60)
+              .backgroundColor(HomeStyle.gold)
+              .borderRadius(18)
+            }
+            .width('100%')
+            .height('100%')
+            .alignItems(VerticalAlign.Center)
+            .justifyContent(FlexAlign.SpaceBetween)
+          }
+          .layoutWeight(1.3)
+          .height('100%')
+          .padding(14)
+          .justifyContent(FlexAlign.SpaceBetween)
+          .backgroundColor(HomeStyle.white)
+          .backgroundBlurStyle(BlurStyle.Thin)
+          .borderRadius(16)
+
+          // 今日任务卡
+          Column({ space: 5 }) {
+
+            // 标题
+            Text('今日任务 1/3')
+              .fontSize(14)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#12213A')
+              .width('100%')
+
+            // 任务说明
+            Text('浏览 6 个商品 · 深度测试')
+              .fontSize(13)
+              .fontColor('#5C6B75')
+              .lineHeight(16.5)
+              .width('100%')
+
+            // 去完成按钮
+            Row() {
+              Button('去完成')
+                .fontSize(15)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(HomeStyle.white)
+                .backgroundColor(HomeStyle.red)
+                .borderRadius(20)
+                .height(30)
+            }
+            .alignSelf(ItemAlign.Start)
+          }
+          .layoutWeight(1)
+          .height('100%')
+          .padding(14)
+          .justifyContent(FlexAlign.SpaceBetween)
+          .backgroundColor(HomeStyle.white)
+          .backgroundBlurStyle(BlurStyle.Thin)
+          .borderRadius(16)
+        }
+        .width('100%')
+        .height(124)
+        .justifyContent(FlexAlign.SpaceBetween)
+
+        // 金刚区：六个功能入口
+        Row({ space: 8 }) {
+
+          // 1. 阳光跑
+          Column({ space: 8 }) {
+            Image('')
+              .width(24)
+              .height(24)
+              .objectFit(ImageFit.Contain)
+
+            Text('阳光跑')
+              .fontSize(10)
+              .fontColor('#5C6B75')
+              .maxLines(1)
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Center)
+
+          // 2. 校园跑
+          Column({ space: 8 }) {
+            Image('')
+              .width(24)
+              .height(24)
+              .objectFit(ImageFit.Contain)
+
+            Text('校园跑')
+              .fontSize(10)
+              .fontColor('#5C6B75')
+              .maxLines(1)
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Center)
+
+          // 3. 连续打卡
+          Column({ space: 8 }) {
+            Image('')
+              .width(24)
+              .height(24)
+              .objectFit(ImageFit.Contain)
+
+            Text('连续打卡')
+              .fontSize(10)
+              .fontColor('#5C6B75')
+              .maxLines(1)
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Center)
+
+          // 4. 排行榜
+          Column({ space: 8 }) {
+            Image('')
+              .width(24)
+              .height(24)
+              .objectFit(ImageFit.Contain)
+
+            Text('排行榜')
+              .fontSize(10)
+              .fontColor('#5C6B75')
+              .maxLines(1)
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Center)
+
+          // 5. 跑鞋堂
+          Column({ space: 8 }) {
+            Image('')
+              .width(24)
+              .height(24)
+              .objectFit(ImageFit.Contain)
+
+            Text('跑鞋堂')
+              .fontSize(10)
+              .fontColor('#5C6B75')
+              .maxLines(1)
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Center)
+
+          // 6. 体育学分
+          Column({ space: 8 }) {
+            Image('')
+              .width(24)
+              .height(24)
+              .objectFit(ImageFit.Contain)
+
+            Text('体育学分')
+              .fontSize(10)
+              .fontColor('#5C6B75')
+              .maxLines(1)
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Center)
+
+        }
+        .width('100%')
+        .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+        .alignItems(VerticalAlign.Top)
+        .backgroundColor('#FFFFFF')
+        .border({
+          width: 1,
+          color: '#E4E9ED'
+        })
+        .borderRadius(16)
+
+
         //       // 5. 今日装备
         //       Column({ space: 12 }) {
         //         Row() {
@@ -298,7 +424,7 @@ export struct Home {
       }
       .layoutWeight(1)
       .padding(8)
-      .backgroundColor(HomeStyle.white)
+      .backgroundColor(HomeStyle.pageBg)
       .borderRadius(HomeStyle.cardRadius)
     }
   }

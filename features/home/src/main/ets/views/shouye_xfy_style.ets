@@ -4,7 +4,6 @@ export interface HomeStyleType {
   primary: string
   title: string
   secondary: string
-  muted: string
   white: string
   border: string
 
@@ -28,7 +27,6 @@ export const HomeStyle: HomeStyleType = {
   primary: '#16324F',
   title: '#12213A',
   secondary: '#5C6B75',
-  muted: '#9AA6AF',
   white: '#FFFFFF',
   border: '#E4E9ED',
 
