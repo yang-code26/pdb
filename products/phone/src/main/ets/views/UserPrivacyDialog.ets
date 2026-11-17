@@ -1,6 +1,8 @@
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 import { PreferencesUtil } from '@pura/harmony-utils'
+import { common } from '@kit.AbilityKit'
 
+// @Entry
 @HMRouter({ pageUrl: 'UserPrivacyDialog', dialog: true })
 @ComponentV2
 export struct UserPrivacyDialog{
@@ -10,6 +12,7 @@ export struct UserPrivacyDialog{
         Text('温馨提示')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
+          .margin({bottom:10})
         Column(){
           Scroll(){
             Column(){
@@ -49,11 +52,12 @@ export struct UserPrivacyDialog{
             }
           }.scrollBar(BarState.Off)
         }.layoutWeight(1)
-        .margin({bottom:10})
+        .margin({bottom:5})
         Column({space:5}){
           Button('同意')
             .onClick(async () => {
               await PreferencesUtil.put('privacy', true)
+              HMRouterMgr.pop()
               HMRouterMgr.push({
                 navigationId:"mainNavigation",
                 pageUrl:"LoginPage"
@@ -64,8 +68,9 @@ export struct UserPrivacyDialog{
             .backgroundColor(Color.Red)
           Button('不同意')
             .onClick(async () => {
-              await PreferencesUtil.put('privacy', false)
-              HMRouterMgr.pop()
+              await PreferencesUtil.putSync('privacy', false)
+              let context = getContext(this) as common.UIAbilityContext
+              context.terminateSelf()
             })
             .width('100%')
             .height(35)

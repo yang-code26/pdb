@@ -12,5 +12,6 @@
     '@pdb/message': "file:../../features/message",
     '@pdb/mine': "file:../../features/mine",
     '@pdb/run': "file:../../features/run",
+    "@pdb/login": 'file:../../features/login'
   }
 }

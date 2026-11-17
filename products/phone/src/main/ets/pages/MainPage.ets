@@ -1,10 +1,10 @@
+import { HMNavigation } from '@hadss/hmrouter'
 import { Coin } from '@pdb/coin'
 import { Community } from '@pdb/community'
 import { Home } from '@pdb/home'
 import { Message } from '@pdb/message'
 import { Mine } from '@pdb/mine'
 import { TabBarData, TabsInfo, Type } from '../model/TabBarModel'
-
 @Entry
 @ComponentV2
 struct MainPage {
@@ -23,36 +23,41 @@ struct MainPage {
 
   build() {
     Column() {
-      Tabs({ index: this.currentIndex }) {
-        ForEach(TabsInfo, (tabInfo: TabBarData, index: number) => {
-          TabContent() {
+      HMNavigation({
+        navigationId:'mainNavId'
+      }){
+        Tabs({ index: this.currentIndex }) {
+          ForEach(TabsInfo, (tabInfo: TabBarData, index: number) => {
+            TabContent() {
 
-            if (index == Type.Home) {
-              Home()
+              if (index == Type.Home) {
+                Home()
+              }
+              else if (index == Type.Community) {
+                Community()
+              }
+              else if (index == Type.Coin) {
+                Coin()
+              }
+              else if (index == Type.Message) {
+                Message()
+              }
+              else if (index == Type.Mine) {
+                Mine()
+              }
             }
-            else if (index == Type.Community) {
-              Community()
-            }
-            else if (index == Type.Coin) {
-              Coin()
-            }
-            else if (index == Type.Message) {
-              Message()
-            }
-            else if (index == Type.Mine) {
-              Mine()
-            }
-          }
-          .tabBar(this.tabBarBuilder(tabInfo))
-        }, (tabInfo: TabBarData) => tabInfo.id.toString())
+            .tabBar(this.tabBarBuilder(tabInfo))
+          }, (tabInfo: TabBarData) => tabInfo.id.toString())
+        }
+        .onChange((index: number) => {
+          this.currentIndex = index
+          console.log(index + '')
+        })
+        .barMode(BarMode.Fixed)
+        .barPosition(BarPosition.End)
+        .animationDuration(0)
       }
-      .onChange((index: number) => {
-        this.currentIndex = index
-        console.log(index + '')
-      })
-      .barMode(BarMode.Fixed)
-      .barPosition(BarPosition.End)
-      .animationDuration(0)
+
     }
   }
 }

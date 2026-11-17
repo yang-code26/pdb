@@ -1,10 +1,16 @@
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
-import { font} from '@kit.ArkUI'
+import { font, promptAction} from '@kit.ArkUI'
+import { PreferencesUtil } from '@pura/harmony-utils'
 import { GlassInput } from '../components/GlassInput'
+import { login, LoginParam } from '../model/UserData'
+import { LoginBus } from '../utils/LoginBus'
+
 @HMRouter({pageUrl:'LoginPage'})
-@Entry
+// @Entry
 @ComponentV2
-struct LoginPage {
+export struct LoginPage {
+  @Local phone :string = ''
+  @Local passWord : string = ''
   aboutToAppear(): void {
     font.registerFont({
       familyName:'HeiTi',
@@ -38,8 +44,17 @@ struct LoginPage {
             Text('手机号登录')
               .fontColor(Color.White)
               .fontWeight(FontWeight.Bold)
-            GlassInput({placeholder:'手机号'})
-            GlassInput({placeholder:'密码',isPassWord : true})
+            GlassInput({
+              placeholder:'手机号',
+              value:this.phone,
+              onValueChange:(value:string) => {this.phone = value}
+            })
+            GlassInput({
+              placeholder:'密码',
+              isPassWord : true,
+              value:this.passWord,
+              onValueChange:(value:string) => {this.passWord = value}
+            })
             Row(){
               Text('记住我')
                 .fontSize(12)
@@ -92,9 +107,41 @@ struct LoginPage {
             .fontColor('#ff14241c')
             .fontSize(18)
             .fontWeight(FontWeight.Bold)
+            .onClick(async () => {
+              if(!this.phone || !this.passWord){
+                promptAction.showToast({message:'请输入手机号和密码'})
+                return
+              }
+              const u : LoginParam = {phoneNumber : this.phone , passWord : this.passWord}
+              try{
+                // console.info('发送的数据: ' + JSON.stringify(u))
+
+                const res = await login(u)
+                if(res.code==200){
+                  promptAction.showToast({message:'登录成功'})
+                  LoginBus.notifyLoginSuccess()
+                }else {
+                  promptAction.showToast({message:res.msg})
+                }
+              }catch (e){
+                promptAction.showToast({message:'连不上服务器'})
+              }
+              // promptAction.showToast({ message: this.phone + ' / ' + this.passWord })
+              // await PreferencesUtil.put('isLogin',true)
+              // HMRouterMgr.replace({
+              //   navigationId: 'mainNavigation',
+              //   pageUrl: 'LoginPage'
+              // })
+            })
           Text() {
             Span('没有账号？ ').fontColor('#B9CDBE')
             Span('用手机号注册').fontColor('#FF8A5C')
+              .onClick(() =>{
+                HMRouterMgr.push({
+                  navigationId: 'mainNavigation',
+                  pageUrl: 'RegisterPage'
+                })
+              })
           }
           .width('100%')
           .textAlign(TextAlign.Center)

@@ -84,7 +84,9 @@ export struct SportSafetyNoticePage{
             Scroll() {
                 Column() {
                     SymbolGlyph($r('sys.symbol.chevron_left'))
-                        .fontSize(26)
+                        .position({top:20,left:10})
+                        .fontSize(30)
+                        .fontWeight(FontWeight.Bold)
                         .fontColor(['#333333'])
                         .onClick(() => {
                             HMRouterMgr.pop()
@@ -92,7 +94,7 @@ export struct SportSafetyNoticePage{
                     Text('跑道白校园运动安全告知')
                         .fontWeight(FontWeight.Bold)
                         .fontSize(24)
-                        .margin({ bottom: 15 })
+                        .margin({ top:25,bottom: 15 })
                         .alignSelf(ItemAlign.Center)
                     Text('20261114版本')
                         .width('100%')

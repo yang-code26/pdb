@@ -1,26 +1,25 @@
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
-import { font} from '@kit.ArkUI'
+import { font, promptAction } from '@kit.ArkUI'
 import { GlassInput } from '../components/GlassInput'
+import { LoginParam, regUser } from '../model/UserData'
+
 @HMRouter({pageUrl:'RegisterPage'})
-@Entry
+// @Entry
 @ComponentV2
-struct RegisterPage {
+export struct RegisterPage {
   aboutToAppear(): void {
     font.registerFont({
       familyName:'HeiTi',
       familySrc:$rawfile('fonts/HeiTi.ttf')
     })
   }
-  @Builder
-  InputCard(text:string,placeholder:string,isPassWord: boolean){
-    Column({space:5}){
-      Text(text)
-        .fontSize(14)
-        .fontColor('#f3909b94')
-      GlassInput({placeholder,isPassWord})
-    }.width('100%')
-    .alignItems(HorizontalAlign.Start)
-  }
+  @Local phone: string = ''
+  @Local code: string = ''
+  @Local password: string = ''
+  @Local password2: string = ''
+  @Local agreed: boolean = false
+
+
   build() {
     Stack() {
       Image($r('app.media.denglu_1'))
@@ -41,13 +40,13 @@ struct RegisterPage {
           .fontColor('rgba(255,255,255,0.62)')
           .margin({ bottom: 22 })
         Column({space:15}){
-          this.InputCard('手机号','用于接收验证码',false)
+          InputCard({ text: '手机号', placeholder: '用于接收验证码', isPassWord: false, value: this.phone, onInput: (v: string) => { this.phone = v } })
           Column({ space: 5 }) {
             Text('验证码')
               .fontSize(14)
               .fontColor('#f3909b94')
             Row({ space: 10 }) {
-              GlassInput({ placeholder: '6位数字' })
+              GlassInput({ placeholder: '请输入验证码' ,onValueChange:(v:string) => {this.code=v},value:this.code})
                 .layoutWeight(1)
               Button('获取验证码')
                 .borderRadius(12)
@@ -56,19 +55,24 @@ struct RegisterPage {
                 .fontColor('#FF8A5C')
                 .backgroundColor('rgba(255,138,92,0.12)')
                 .border({ width: 1, color: '#FF8A5C' })
+                .onClick(() => {
+                  this.code='123456'
+                  promptAction.showToast({message:'验证码已发送'})
+                })
               }
               .width('100%')
               .alignItems(VerticalAlign.Center)
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
-          this.InputCard('设置密码','设置密码',true )
-          this.InputCard('确认密码','确认密码',true )
+          InputCard({ text: '设置密码', placeholder: '密码至少 6 位', isPassWord: true, value: this.password, onInput: (v: string) => { this.password = v } })
+          InputCard({ text: '确认密码', placeholder: '请再次输入密码', isPassWord: true, value: this.password2, onInput: (v: string) => { this.password2 = v } })
           Row({space: 6}) {
             Checkbox()
               .shape(CheckBoxShape.ROUNDED_SQUARE)
               .selectedColor('#FF5A36')
               .size({ width: 16, height: 16 })
+              .onChange((v: boolean) => { this.agreed = v })
             Text() {
               Span('我已阅读并同意 ')
               Span('《跑道白用户服务协议》').fontColor('#FF8A5C')
@@ -100,12 +104,37 @@ struct RegisterPage {
           }
           .width('100%')
           Button('注  册', { type: ButtonType.Capsule })
-            .onClick(() => {
-              HMRouterMgr.push({
-                navigationId:'mainNavigation',
-                pageUrl: 'LocalPage'
-              })
+            .onClick(async () => {
+              if (!this.phone || !this.code || !this.password) {
+                promptAction.showToast({ message: '请填完手机号、验证码和密码' })
+                return
+              }
+              if (this.password.length < 6) {
+                promptAction.showToast({ message: '密码至少 6 位' })
+                return
+              }
+              if (this.password !== this.password2) {
+                promptAction.showToast({ message: '两次密码不一致' })
+                return
+              }
+              if (!this.agreed) {
+                promptAction.showToast({ message: '请先阅读并同意协议' })
+                return
+              }
+              const u: LoginParam = { phoneNumber: this.phone, code: this.code, passWord: this.password }
+              try {
+                const res = await regUser(u)
+                if (res.code === 200) {
+                  promptAction.showToast({ message: '注册成功' })
+                  HMRouterMgr.pop()
+                } else {
+                  promptAction.showToast({ message: res.msg })
+                }
+              } catch (e) {
+                promptAction.showToast({ message: '连不上服务器' })
+              }
             })
+
             .width('100%')
             .height(50)
             .backgroundColor(Color.White)
@@ -115,6 +144,12 @@ struct RegisterPage {
           Text() {
             Span('已有账号？ ').fontColor('#B9CDBE')
             Span('去登录').fontColor('#FF8A5C')
+              .onClick(() => {
+                HMRouterMgr.push({
+                  navigationId:'mainNavigation',
+                  pageUrl: 'LoginPage'
+                })
+              })
           }
           .width('100%')
           .textAlign(TextAlign.Center)
@@ -137,5 +172,26 @@ struct RegisterPage {
     .width('100%')
     .height('100%')
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+  }
+}
+
+
+
+@ComponentV2
+struct InputCard {
+  @Param text: string = ''
+  @Param placeholder: string = ''
+  @Param isPassWord: boolean = false
+  @Param value: string = ''
+  @Event onInput: (v: string) => void = () => {}
+  build() {
+    Column({ space: 5 }) {
+      Text(this.text)
+        .fontSize(14)
+        .fontColor('#f3909b94')
+      GlassInput({ placeholder: this.placeholder, isPassWord: this.isPassWord, onValueChange: (v: string) => { this.onInput(v) }, value: this.value })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 }
