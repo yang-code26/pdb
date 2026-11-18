@@ -1,0 +1,122 @@
+{
+  "policy": "Pexels License 免署名可商用；Wikimedia CC BY / CC BY-SA 需署名，BY-SA 需相同许可共享。全部为真实摄影，无 AI 生成。统一影调 saturate(.9) contrast(1.05) brightness(1.02)。",
+  "photos": [
+    {
+      "file": "hero_run_shadow.jpg",
+      "source": "Pexels",
+      "artist": "Mathias Reding",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/33995259/",
+      "desc": "跑者腿部与投影，黑白",
+      "use": "P7 运动页主视觉 / P2 首页头图"
+    },
+    {
+      "file": "gear_sneakers.jpg",
+      "source": "Pexels",
+      "artist": "见来源页",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/10942730/",
+      "desc": "跑鞋特写，黑白",
+      "use": "P2 商品卡 / P3 装备帖"
+    },
+    {
+      "file": "field_aerial.jpg",
+      "source": "Pexels",
+      "artist": "Ahmed Mulla",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/13693562/",
+      "desc": "俯拍绿茵场几何",
+      "use": "P3 社区帖 / P4 金币页"
+    },
+    {
+      "file": "stand_blue.jpg",
+      "source": "Pexels",
+      "artist": "Yizi Zeng",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/40317549/",
+      "desc": "蓝调看台走廊",
+      "use": "P3 社区帖"
+    },
+    {
+      "file": "field_night.jpg",
+      "source": "Pexels",
+      "artist": "Monnivhoir Aymar Kouamé",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/15867405/",
+      "desc": "夜间灯光球场俯拍",
+      "use": "P1 登录满屏背景 / P4 活动条 / P3 夜跑帖"
+    },
+    {
+      "file": "clock_wall.jpg",
+      "source": "Pexels",
+      "artist": "见来源页",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/32421579/",
+      "desc": "极简挂钟",
+      "use": "P7 打卡时间 / 空状态"
+    },
+    {
+      "file": "campus_path.jpg",
+      "source": "Pexels",
+      "artist": "George Pak",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/7972319/",
+      "desc": "校园步道学生背影",
+      "use": "P2 Banner / P3 校园帖"
+    },
+    {
+      "file": "campus_walk.jpg",
+      "source": "Pexels",
+      "artist": "George Pak",
+      "license": "Pexels License",
+      "page": "https://www.pexels.com/photo/7972324/",
+      "desc": "教学楼前学生同行",
+      "use": "P3 活动帖"
+    },
+    {
+      "file": "track_indoor.jpg",
+      "source": "Wikimedia Commons",
+      "artist": "Petewarrior",
+      "license": "CC BY 4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Brillia_Running_Stadium_track.jpg",
+      "desc": "室内蓝色跑道",
+      "use": "P7 目标卡"
+    },
+    {
+      "file": "track_outdoor.jpg",
+      "source": "Wikimedia Commons",
+      "artist": "Richard Webb",
+      "license": "CC BY-SA 2.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Running_track,_Meadowbank_-_geograph.org.uk_-_7657324.jpg",
+      "desc": "室外塑胶跑道",
+      "use": "P3 运动帖"
+    },
+    {
+      "file": "stadium_night.jpg",
+      "source": "Wikimedia Commons",
+      "artist": "elfgoh.",
+      "license": "CC BY-SA 2.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Running_track_of_Bedok_Stadium,_Singapore_-_20110501.jpg",
+      "desc": "夜间体育场",
+      "use": "P3 夜跑帖"
+    },
+    {
+      "file": "campus_dusk.jpg",
+      "source": "Wikimedia Commons",
+      "artist": "Afrank4436",
+      "license": "CC BY-SA 4.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Academic_City_University_campus_building_illuminated_at_dusk.jpg",
+      "desc": "黄昏校园",
+      "use": "P6 我的页头图"
+    },
+    {
+      "file": "library.jpg",
+      "source": "Wikimedia Commons",
+      "artist": "Dr. Marcus Gossler",
+      "license": "CC BY-SA 3.0",
+      "page": "https://commons.wikimedia.org/wiki/File:Graz_University-Library_reading-room.jpg",
+      "desc": "图书馆阅览室",
+      "use": "P3 学习帖"
+    }
+  ]
+}

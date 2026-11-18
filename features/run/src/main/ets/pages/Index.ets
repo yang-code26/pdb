@@ -1,20 +1,9 @@
+import { HMRouter } from '@hadss/hmrouter';
 @Entry
-@Component
-struct Index {
-  @State message: string = 'Hello World';
-
+@HMRouter({pageUrl:'runPage'})
+@ComponentV2
+export struct Index {
   build() {
-    Row() {
-      Column() {
-        Text(this.message)
-          .fontSize($r('app.float.page_text_font_size'))
-          .fontWeight(FontWeight.Bold)
-          .onClick(() => {
-            this.message = 'Welcome';
-          })
-      }
-      .width('100%')
-    }
-    .height('100%')
+    Text('这是基础页面')
   }
 }
