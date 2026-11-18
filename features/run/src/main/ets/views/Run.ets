@@ -26,7 +26,6 @@ export class RunRecord {
     this.isValid = isValid
   }
 }
-
 @Preview                // 替代 @Entry：预览器可单独渲染，无 ACE 警告
 @ComponentV2            // V2 状态管理，全项目统一
 export struct Run {
@@ -445,7 +444,6 @@ export struct Run {
     .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR, { colorMode: ThemeColorMode.DARK })
     .alignItems(VerticalAlign.Center)
   }
-
   // ============================================================
   // 十、页面整体：底图 → 蒙版 → 内容列
   // ============================================================
@@ -490,3 +488,4 @@ export struct Run {
     .backgroundColor(RunStyle.INK)             // 墨夜蓝兜底
   }
 }
+
