@@ -6,5 +6,6 @@
   "author": "",
   "license": "Apache-2.0",
   "dependencies": {
+    "@hadss/hmrouter": "^1.2.4"
   }
 }
