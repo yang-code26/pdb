@@ -333,6 +333,7 @@ export struct Home {
           .backgroundColor(HomeStyle.pageBg)
         }
 
+
         // 快捷入口
         @Builder
         Shortcut(icon: string, name: string) {
