@@ -4,6 +4,11 @@ import { HMRouter } from '@hadss/hmrouter';
 @ComponentV2
 export struct Index {
   build() {
-    Text('这是基础页面')
+    // @Entry 的根节点必须是容器组件，Text 包进 Column
+    Column() {
+      Text('这是基础页面')
+    }
+    .width('100%')
+    .height('100%')
   }
 }
