@@ -35,3 +35,11 @@ export class AppFont {
   static readonly amount: number = 12.5; // 金额字号（配合等宽数字）
   static readonly label: number = 12;   // 标签、按钮字号
 }
+
+// 尺寸档位：把图标、徽章、按钮、余额数字的尺寸也收进样式件，页面里不许写裸数字
+export class AppSize {
+  static readonly icon: number = 40;         // 任务图标边长
+  static readonly badge: number = 56;        // 连续打卡徽章边长
+  static readonly buttonH: number = 32;      // 胶囊按钮高度
+  static readonly balanceFont: number = 26;  // 余额数字字号
+}

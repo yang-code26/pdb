@@ -1,20 +1,16 @@
-@Entry
-@Component
-struct Index {
-  @State message: string = 'Hello World';
+import { HMRouter } from '@hadss/hmrouter';
+import { Coin } from '../views/Coin';
 
+@Entry
+@HMRouter({ pageUrl: 'coinPage' })
+@ComponentV2
+export struct Index {
   build() {
-    Row() {
-      Column() {
-        Text(this.message)
-          .fontSize($r('app.float.page_text_font_size'))
-          .fontWeight(FontWeight.Bold)
-          .onClick(() => {
-            this.message = 'Welcome';
-          })
-      }
-      .width('100%')
+    // @Entry 的根节点必须是容器组件，Coin 作为子组件放在 Column 里
+    Column() {
+      Coin()
     }
+    .width('100%')
     .height('100%')
   }
 }
