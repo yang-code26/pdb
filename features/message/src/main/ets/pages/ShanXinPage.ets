@@ -5,9 +5,9 @@ import { MsgListView } from '../views/MsgListView';
 import { MsgDetailPage } from './MsgDetailPage';
 
 const BASE_URL: string = 'http://localhost:3000';
-
+@Entry
 @ComponentV2
-export struct ShenXinPage {
+export struct ShanXinPage {
   @Local unreads: number[] = [0, 0, 0, 0, 0, 0];
   @Local summaries: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
     EMPTY_SUMMARY, EMPTY_SUMMARY];
