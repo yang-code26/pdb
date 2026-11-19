@@ -5,7 +5,6 @@ import { MsgListView } from '../views/MsgListView';
 import { MsgDetailPage } from './MsgDetailPage';
 
 const BASE_URL: string = 'http://localhost:3000';
-
 @ComponentV2
 export struct ShenXinPage {
   @Local unreads: number[] = [0, 0, 0, 0, 0, 0];

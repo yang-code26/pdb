@@ -14,8 +14,8 @@ class AxiosUtil {
     // 自定义请求头
     headers: { 'Content-Type': 'application/json' }
   })
-  public static readonly CONNECT_TIME_OUT = 60 * 1000
-  public static readonly READ_TIME_OUT = 60 * 1000
+  public static readonly CONNECT_TIME_OUT = 10 * 1000
+  public static readonly READ_TIME_OUT = 10 * 1000
 
   constructor() {
     this.init()

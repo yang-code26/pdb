@@ -62,6 +62,7 @@ export struct LoginPage {
               Text('找回密码')
                 .fontSize(12)
                 .fontColor('#FF8A5C')
+                .onClick(() => {})
             }
             .width('100%')
             .justifyContent(FlexAlign.SpaceBetween)
@@ -154,7 +155,12 @@ export struct LoginPage {
         .borderRadius(24)
         .backgroundColor('rgba(22, 42, 30, 0.45)')
         .border({ width: 1, color: 'rgba(255,255,255,0.18)' })
-
+        Text('登录即同意《校园跑运动安全告知》')
+          .fontColor('#ffd8dee3')
+          .fontSize(10)
+          .position({bottom:10,right:0,left:0})
+          .width('100%')
+          .textAlign(TextAlign.Center)
       }
       .width('100%')
       .height('100%')

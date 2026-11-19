@@ -1,24 +1,8 @@
 {
   "app": {
-    "signingConfigs": [
-      {
-        "name": "default",
-        "type": "HarmonyOS",
-        "material": {
-          "certpath": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.cer",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001AD3B9FE1196738EE9708674385A478A550FE103A4DB8A019A41AC03881ACD7BBD8E3FC38E0021",
-          "profile": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.p12",
-          "storePassword": "0000001A160EFF4988BA9C09F3CB7E9475F6DD3B2E444A2276050C9762B49B6A06CA488C786C8DF07FD6"
-        }
-      }
-    ],
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
         "targetSdkVersion": "6.1.1(24)",
         "compatibleSdkVersion": "6.1.1(24)",
         "runtimeOS": "HarmonyOS",
