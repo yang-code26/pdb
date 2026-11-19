@@ -332,6 +332,7 @@ export struct Home {
           .height('100%')
           .backgroundColor(HomeStyle.pageBg)
         }
+
         // 快捷入口
         @Builder
         Shortcut(icon: string, name: string) {
