@@ -400,7 +400,7 @@ export struct Home {
             Column() {
               Text('动态图片')
                 .fontSize(11)
-                // .fontColor(HomeStyle.muted)
+                .fontColor(HomeStyle.muted)
             }
             .width('100%')
             .height(90)
@@ -422,7 +422,7 @@ export struct Home {
 
             Text(author)
               .fontSize(9)
-              // .fontColor(HomeStyle.muted)
+              .fontColor(HomeStyle.muted)
 
       }
       .layoutWeight(1)

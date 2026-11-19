@@ -6,7 +6,7 @@ export interface HomeStyleType {
   secondary: string
   white: string
   border: string
-
+  muted: string
   red: string
   gold: string
   lightGold: string
@@ -29,7 +29,7 @@ export const HomeStyle: HomeStyleType = {
   secondary: '#5C6B75',
   white: '#FFFFFF',
   border: '#E4E9ED',
-
+  muted: '#9AA6AF',
   red: '#B4472E',
   gold: '#C9963F',
   lightGold: '#F5EBD8',
