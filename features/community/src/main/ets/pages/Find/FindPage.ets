@@ -1,13 +1,17 @@
+import { HMRouter , HMRouterMgr } from '@hadss/hmrouter';
 import { TabTitleBar } from '@kit.ArkUI';
 import finding from './component/finding';
+import PostFloatButton from './component/PostFloatButton';
 
-@Entry
-@Component
-struct FindPage {
+@HMRouter({pageUrl:"FindPage"})
+// @Entry
+@ComponentV2
+export struct FindPage {
   build() {
-    Column(){
-      Row(){
-        Tabs(){
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      Column(){
+        Row(){
+          Tabs(){
           TabContent(){
             finding()
           }.tabBar(SubTabBarStyle.of('发现')
@@ -59,6 +63,13 @@ struct FindPage {
         }
         .barMode(BarMode.Scrollable)
       }
+      }
+
+      // 悬浮发帖按钮（右下角）
+      PostFloatButton()
+        .margin({ right: 24, bottom: 30 })
     }
+    .width('100%')
+    .height('100%')
   }
 }

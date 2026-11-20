@@ -1,7 +1,8 @@
-import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, common, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { HMRouterMgr } from '@hadss/hmrouter';
+import { IBestInit } from '@ibestservices/ibest-ui';
 
 const DOMAIN = 0x0000;
 
@@ -33,6 +34,7 @@ export default class EntryAbility extends UIAbility {
       // 把系统栏安全区高度存起来，页面里用 AppStorage 取值做 padding
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to set fullscreen. Cause: %{public}s', JSON.stringify(err));
+      this.testInit(windowStage, this.context)
     }
 
     // 入口固定加载 Index，路由由 Index 里的 HMNavigation 负责
@@ -42,7 +44,14 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
+      this.testInit(windowStage, this.context)
     });
+  }
+
+  testInit(windowStage: window.WindowStage, context: common.UIAbilityContext) {
+    // 初始化 ibest-ui 组件库（官方要求在 loadContent 回调里调用）
+    IBestInit(windowStage, context)
+    hilog.info(DOMAIN, 'testTag', 'ibest-ui init success');
   }
 
   onWindowStageDestroy(): void {

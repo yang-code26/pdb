@@ -1,7 +1,0 @@
-{
-  "src": [
-    "pages/Index",
-    "pages/Find/FindPage",
-    "pages/Post/PostPage"
-  ]
-}

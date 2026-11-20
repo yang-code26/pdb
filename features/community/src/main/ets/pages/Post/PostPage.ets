@@ -1,7 +1,10 @@
-@Entry
-@Component
-struct PostPage{
-  @State currentTabIndex: number = 0;
+import { HMRouter } from '@hadss/hmrouter';
+
+@HMRouter({pageUrl:"PostPage"})
+// @Entry
+@ComponentV2
+export struct PostPage{
+  @Local currentTabIndex: number = 0;
   tabs: string[] = ['跑步日记', '校园日常', '约跑搭子', '装备', '求助'];
   types: string[] = ['记录打卡', '装备晒单', '约跑召集', '跑姿交流'];
   tabsController: TabsController = new TabsController();

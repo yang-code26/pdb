@@ -4,7 +4,8 @@
   "dependencies": {
     "@pura/harmony-utils": "^1.4.2",
     "@ohos/axios": "^2.2.15",
-    "@hadss/hmrouter": "^1.2.4"
+    "@hadss/hmrouter": "^1.2.4",
+    "@ibestservices/ibest-ui": "2.2.6"
   },
   "devDependencies": {
     "@ohos/hypium": "1.0.25",

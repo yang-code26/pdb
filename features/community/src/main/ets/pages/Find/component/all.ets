@@ -11,46 +11,48 @@ export default struct all{
 
   build() {
     Scroll() {
-      WaterFlow() {
-        ForEach(this.cardList, (item: CardItem) => {
-          FlowItem() {
-            Column() {
-              Image(item.img)
-                .width('100%')
-                .objectFit(ImageFit.Cover)
-                .borderRadius(12)
-              Text(item.title)
-                .fontSize(16)
-                .fontWeight(FontWeight.Medium)
-                .margin({top:8, bottom:4})
-              Text(item.sub)
-                .fontSize(13)
-                .fontColor('#666666')
-              Row() {
-                if(item.like) {
-                  Row() {
-                    Text(item.like.toString()).fontSize(12).margin({left:2})
+      Column(){
+        WaterFlow() {
+          ForEach(this.cardList, (item: CardItem) => {
+            FlowItem() {
+              Column() {
+                Image(item.img)
+                  .width('100%')
+                  .objectFit(ImageFit.Cover)
+                  .borderRadius(12)
+                Text(item.title)
+                  .fontSize(16)
+                  .fontWeight(FontWeight.Medium)
+                  .margin({top:8, bottom:4})
+                Text(item.sub)
+                  .fontSize(13)
+                  .fontColor('#666666')
+                Row() {
+                  if(item.like) {
+                    Row() {
+                      Text(item.like.toString()).fontSize(12).margin({left:2})
+                    }
+                  }
+                  if(item.msg) {
+                    Row(){
+                      Text(item.msg.toString()).fontSize(12).margin({left:2})
+                    }.margin({left:12})
                   }
                 }
-                if(item.msg) {
-                  Row(){
-                    Text(item.msg.toString()).fontSize(12).margin({left:2})
-                  }.margin({left:12})
-                }
+                .margin({top:6})
               }
-              .margin({top:6})
+              .width('100%')
+              .padding(10)
+              .backgroundColor(Color.White)
+              .borderRadius(16)
             }
-            .width('100%')
-            .padding(10)
-            .backgroundColor(Color.White)
-            .borderRadius(16)
-          }
-        })
+          })
+        }
+        .columnsTemplate('1fr 1fr')
+        .columnsGap(12)
+        .rowsGap(12)
+        .padding(12)
       }
-      .columnsTemplate('1fr 1fr')
-      .columnsGap(12)
-      .rowsGap(12)
-      .padding(12)
     }
     .backgroundColor('#f4f4f4')
     .width('100%')
