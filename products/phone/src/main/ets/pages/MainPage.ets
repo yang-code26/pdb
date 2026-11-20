@@ -6,6 +6,7 @@ import { ShanXinPage } from '@pdb/message'
 import { Mine } from '@pdb/mine'
 import { TabBarData, TabsInfo, Type } from '../model/TabBarModel'
 
+@Entry
 @ComponentV2
 struct MainPage {
   @Local currentIndex: number = 0

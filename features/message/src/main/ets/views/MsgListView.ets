@@ -94,11 +94,11 @@ export struct MsgListView {
             ListItem() {
               Row() {
                 Text(item.title.charAt(0))
-                  .width(34)
-                  .height(34)
-                  .borderRadius(17)
+                  .width(40)
+                  .height(40)
+                  .borderRadius(12)
                   .backgroundColor('#E9EEF2')
-                  .fontSize(13)
+                  .fontSize(15)
                   .fontColor('#16324F')
                   .textAlign(TextAlign.Center)
 
@@ -106,15 +106,15 @@ export struct MsgListView {
                   Row() {
                     if (item.is_read === 0) {
                       Text()
-                        .width(6)
-                        .height(6)
-                        .borderRadius(3)
+                        .width(7)
+                        .height(7)
+                        .borderRadius(3.5)
                         .backgroundColor('#B4472E')
-                        .margin({ right: 5, top: 1 })
+                        .margin({ right: 6, top: 1 })
                     }
 
                     Text(item.title)
-                      .fontSize(12.5)
+                      .fontSize(14)
                       .fontWeight(FontWeight.Medium)
                       .fontColor('#12213A')
                       .maxLines(1)
@@ -124,21 +124,21 @@ export struct MsgListView {
                   .width('100%')
 
                   Text(item.content)
-                    .fontSize(11)
+                    .fontSize(11.5)
                     .fontColor('#7A8790')
-                    .lineHeight(16)
+                    .lineHeight(17)
                     .maxLines(2)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                     .margin({ top: 4 })
 
                   Text(item.time)
-                    .fontSize(9.5)
+                    .fontSize(10)
                     .fontColor('#A6B0B8')
                     .margin({ top: 6 })
                 }
                 .layoutWeight(1)
                 .alignItems(HorizontalAlign.Start)
-                .margin({ left: 10 })
+                .margin({ left: 12 })
 
                 Text('›')
                   .fontSize(16)
@@ -146,7 +146,7 @@ export struct MsgListView {
                   .margin({ left: 8 })
               }
               .width('100%')
-              .padding({ left: 14, right: 14, top: 12, bottom: 12 })
+              .padding({ left: 16, right: 16, top: 14, bottom: 14 })
               .borderRadius(12)
               .backgroundColor('#FFFFFF')
             }
