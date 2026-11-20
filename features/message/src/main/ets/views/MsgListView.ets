@@ -94,11 +94,11 @@ export struct MsgListView {
             ListItem() {
               Row() {
                 Text(item.title.charAt(0))
-                  .width(40)
-                  .height(40)
-                  .borderRadius(12)
+                  .width(44)
+                  .height(44)
+                  .borderRadius(13)
                   .backgroundColor('#E9EEF2')
-                  .fontSize(15)
+                  .fontSize(15.5)
                   .fontColor('#16324F')
                   .textAlign(TextAlign.Center)
 
@@ -114,7 +114,7 @@ export struct MsgListView {
                     }
 
                     Text(item.title)
-                      .fontSize(14)
+                      .fontSize(14.5)
                       .fontWeight(FontWeight.Medium)
                       .fontColor('#12213A')
                       .maxLines(1)
@@ -124,7 +124,7 @@ export struct MsgListView {
                   .width('100%')
 
                   Text(item.content)
-                    .fontSize(11.5)
+                    .fontSize(12)
                     .fontColor('#7A8790')
                     .lineHeight(17)
                     .maxLines(2)
@@ -132,7 +132,7 @@ export struct MsgListView {
                     .margin({ top: 4 })
 
                   Text(item.time)
-                    .fontSize(10)
+                    .fontSize(10.5)
                     .fontColor('#A6B0B8')
                     .margin({ top: 6 })
                 }
@@ -146,7 +146,7 @@ export struct MsgListView {
                   .margin({ left: 8 })
               }
               .width('100%')
-              .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+              .padding({ left: 16, right: 16, top: 16, bottom: 16 })
               .borderRadius(12)
               .backgroundColor('#FFFFFF')
             }

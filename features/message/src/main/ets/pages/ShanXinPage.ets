@@ -223,7 +223,7 @@ export struct ShanXinPage {
         Column() {
           Row() {
             Text('闪信')
-              .fontSize(26)
+              .fontSize(27)
               .fontWeight(FontWeight.Bold)
               .fontColor('#12213A')
               .fontFamily('serif')
@@ -231,13 +231,14 @@ export struct ShanXinPage {
             Blank()
 
             Text('全部已读')
-              .fontSize(13)
+              .fontSize(13.5)
               .fontColor('#B4472E')
               .onClick(() => {
                 this.readAllDone();
               })
           }
           .width('100%')
+          .margin({ top: 12 })
 
           if (this.homeFailed) {
             Text('没连上后端（3000 端口），先在 D:\\pdb-server 跑 npm run dev')
@@ -252,12 +253,12 @@ export struct ShanXinPage {
               Row() {
                 Row() {
                   Image(this.icons[i])
-                    .width(24)
-                    .height(24)
+                    .width(26)
+                    .height(26)
                 }
-                .width(40)
-                .height(40)
-                .borderRadius(12)
+                .width(44)
+                .height(44)
+                .borderRadius(13)
                 .backgroundColor('#E9EEF2')
                 .justifyContent(FlexAlign.Center)
                 .alignItems(VerticalAlign.Center)
@@ -266,14 +267,14 @@ export struct ShanXinPage {
 
                 Column() {
                   Text(title)
-                    .fontSize(15)
+                    .fontSize(15.5)
                     .fontWeight(FontWeight.Medium)
                     .fontColor('#12213A')
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
 
                   Text(this.summaries[i])
-                    .fontSize(11.5)
+                    .fontSize(12)
                     .fontColor('#9AA6AA')
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -284,18 +285,18 @@ export struct ShanXinPage {
 
                 if (this.unreads[i] > 0) {
                   Text(this.unreads[i].toString())
-                    .width(20)
-                    .height(20)
-                    .borderRadius(10)
+                    .width(21)
+                    .height(21)
+                    .borderRadius(10.5)
                     .backgroundColor('#8E2F22')
-                    .fontSize(10)
+                    .fontSize(10.5)
                     .fontColor('#FFFFFF')
                     .textAlign(TextAlign.Center)
                     .margin({ left: 6 })
                 }
               }
               .width('100%')
-              .height(62)
+              .height(66)
               .padding({ left: 16, right: 16 })
               .onClick(() => {
                 this.openCategory(i);
@@ -305,7 +306,7 @@ export struct ShanXinPage {
                 Divider()
                   .strokeWidth(1)
                   .color('#E4E9ED')
-                  .margin({ left: 70 })
+                  .margin({ left: 74 })
               }
             }, (title: string, i: number) => i.toString())
           }
@@ -317,14 +318,14 @@ export struct ShanXinPage {
 
           Column() {
             Text('体育部 · 官方公告')
-              .fontSize(13)
+              .fontSize(13.5)
               .fontWeight(FontWeight.Medium)
               .fontColor('#12213A')
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
 
             Text(this.noticeText)
-              .fontSize(12)
+              .fontSize(12.5)
               .fontColor('#5C6B75')
               .lineHeight(18)
               .maxLines(this.open ? 100 : 2)
@@ -332,7 +333,7 @@ export struct ShanXinPage {
               .margin({ top: 8 })
 
             Text(this.noticeTime)
-              .fontSize(10.5)
+              .fontSize(11)
               .fontColor('#9AA6AF')
               .margin({ top: 8 })
           }
@@ -354,7 +355,7 @@ export struct ShanXinPage {
         .width('100%')
         .height('100%')
         .backgroundColor('#EEF1F4')
-        .padding({ left: 16, right: 16, top: 16 })
+        .padding({ left: 16, right: 16, top: 24 })
       }
     }
     .width('100%')
