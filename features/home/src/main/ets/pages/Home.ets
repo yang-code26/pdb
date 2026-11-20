@@ -1,7 +1,26 @@
 import { HomeStyle } from '../views/shouye_xfy_style'
+import { HomeApi, GoodsVO } from '../api/HomeApi'
 
 @ComponentV2
 export struct Home {
+  @Local goodsList: GoodsVO[] = []
+
+  async loadGoodsList() {
+    try {
+      const result = await HomeApi.findGoodsList()
+
+      if (result.code === 200) {
+        this.goodsList = result.data
+        console.info('首页商品加载成功：' + JSON.stringify(result.data))
+      }
+    } catch (error) {
+      console.error('首页商品加载失败：' + JSON.stringify(error))
+    }
+  }
+  aboutToAppear() {
+    this.loadGoodsList()
+  }
+
   build() {
     Scroll() {
       Column({ space: 16 }) {
@@ -288,10 +307,16 @@ export struct Home {
                 .width('100%')
 
                 Row({ space: 10 }) {
-                  this.GoodsCard('轻便跑步鞋', '¥129', '新品')
-                  this.GoodsCard('运动速干衣', '¥89', '推荐')
+                  ForEach(this.goodsList.slice(0, 2), (item: GoodsVO) => {
+                    this.GoodsCard(
+                      item.title,
+                      '¥' + item.price,
+                      item.tag
+                    )
+                  }, (item: GoodsVO) => item.id.toString())
                 }
                 .width('100%')
+
               }
               .width('100%')
 
@@ -333,7 +358,6 @@ export struct Home {
           .backgroundColor(HomeStyle.pageBg)
         }
 
-
         // 快捷入口
         @Builder
         Shortcut(icon: string, name: string) {
@@ -361,7 +385,7 @@ export struct Home {
               Column() {
                 Text('装备图片')
                   .fontSize(11)
-                  // .fontColor(HomeStyle.muted)
+                  .fontColor(HomeStyle.muted)
               }
               .width('100%')
               .height(78)
