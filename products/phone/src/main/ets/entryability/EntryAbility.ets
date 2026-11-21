@@ -2,6 +2,7 @@ import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.Ab
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { HMRouterMgr } from '@hadss/hmrouter';
+import { IBestInit } from "@ibestservices/ibest-ui"
 
 const DOMAIN = 0x0000;
 
@@ -42,6 +43,11 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
+
+      // 在此处初始化组件库!!!
+      // 在此处初始化组件库!!!
+      // 在此处初始化组件库!!!
+      IBestInit(windowStage, this.context)
     });
   }
 

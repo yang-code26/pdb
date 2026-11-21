@@ -1,12 +1,63 @@
 import { HMRouterMgr } from '@hadss/hmrouter';
-import { AppColor, AppSpace, AppRadius, AppFont, AppSize } from '../common/CoinStyle';
+import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibestservices/ibest-ui"
+import { Font } from '@kit.ArkUI'
+import lottie, { AnimationItem } from '@ohos/lottie';
 
-@Preview                // 预览器入口：缺了它预览器不生成 preview.ets，页面一片空白
-@ComponentV2            // V2 状态管理，与全工程保持一致
+@ComponentV2
 export struct Coin {
+  aboutToAppear(): void {
+    //注册字体
+    let font: Font = this.getUIContext().getFont()
+    font.registerFont({
+      familyName: 'WenKai',
+      familySrc: $rawfile('font/LXGWWenKaiLite-Regular.ttf')
+    })
+  }
+
+  // 构建渲染上下文
+  private renderingSettings: RenderingContextSettings = new RenderingContextSettings(true);
+  private canvasRenderingContext: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.renderingSettings);
+  private animateItem: AnimationItem | null = null;
+  private animateName: string = 'dingwei_animation';
+
+  // 页面销毁时释放动画资源
+  aboutToDisappear(): void {
+    console.info('aboutToDisappear');
+    lottie.destroy(this.animateName);
+  }
+  loadAnimation() {
+    this.animateItem = lottie.loadAnimation({
+      container: this.canvasRenderingContext,
+      renderer: 'canvas', // canvas 渲染模式
+      loop: true,
+      autoplay: true,
+      name: this.animateName,
+      contentMode: 'Contain',
+      path: 'common/Location.json',
+    })
+    // 因为动画是异步加载，所以对 animateItem 的操作需要放在动画加载完成回调里操作
+    this.animateItem.addEventListener('DOMLoaded', (args: Object): void => {
+      this.animateItem?.changeColor([225, 25, 100, 1]);
+      this.animateItem?.play();
+    });
+  }
+  destroy() {
+    this.animateItem?.removeEventListener('DOMLoaded');
+    lottie.destroy(this.animateName);
+    this.animateItem = null;
+  }
+
+
+
+
+  @Local dataParam:number = 2
+  @Local coinCount:number = 111
+  // @Local coinCount_point:number= Number((this.coinCount/100).toFixed(2))
 
   clickevent(pageurl: string) {
-    HMRouterMgr.push({ pageUrl: pageurl })
+    HMRouterMgr.push({
+      pageUrl: pageurl,
+    })
   }
 
   @Builder
@@ -14,144 +65,245 @@ export struct Coin {
     Row() {
       Row() {
         Image(img)
-          .width(AppSize.icon)
-          .height(AppSize.icon)
-          .borderRadius(AppRadius.block)
-          .backgroundColor(AppColor.pageBg)
+          .width(30)
+          .margin({right:15})
         Column() {
           Text(text1)
-            .fontSize(AppFont.title)
-            .fontColor(AppColor.textPri)
-            .fontWeight(FontWeight.Medium)
+            .fontSize(18)
           Text(text2)
-            .fontSize(AppFont.desc)
-            .fontColor(AppColor.textSec)
-            .margin({ top: AppSpace.xs })
+            .fontSize(15)
+            .fontColor('#aaa')
         }
         .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        .margin({ left: AppSpace.md })
       }
-      .layoutWeight(1)
-
-      Button(buttom1)
-        .fontSize(AppFont.label)
-        .fontColor(Color.White)
-        .backgroundColor(AppColor.textPri)
-        .borderRadius(AppRadius.chip)
-        .height(AppSize.buttonH)
-        .onClick(() => {
+      .justifyContent(FlexAlign.SpaceBetween)
+      IBestButton({
+        text:buttom1,
+        color: '#fff6896d',
+        fontColor: '#fff8f6f6',
+        type:'success',
+        btnBorderRadius:20,
+        onBtnClick:()=>{
           this.clickevent(pageurl)
-        })
+        }
+      })
+      // Button(buttom1)
+      //   .onClick(() => {
+      //     this.clickevent(pageurl)
+      //   })
     }
     .width('100%')
-    .padding(AppSpace.lg)
-    .backgroundColor(AppColor.cardBg)
-    .borderRadius(AppRadius.card)
-    .margin({ bottom: AppSpace.sm })
+    .justifyContent(FlexAlign.SpaceBetween)
+
   }
 
   build() {
-    Column() {
-      // 闪金币余额页面
-      Column() {
-        Text('闪金币余额')
-          .fontSize(AppFont.title)
-          .fontColor(AppColor.textSec)
-        Row() {
-          Text('200')
-            .fontSize(AppSize.balanceFont)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(AppColor.textPri)
-          Text(' = 2.00元（校园消费抵扣）')
-            .fontSize(AppFont.desc)
-            .fontColor(AppColor.textMut)
-            .margin({ left: AppSpace.sm })
-        }
-        .margin({ top: AppSpace.sm })
-      }
-      .width('100%')
-      .padding(AppSpace.lg)
-      .alignItems(HorizontalAlign.Start)
-      .backgroundColor(AppColor.cardBg)
-      .borderRadius(AppRadius.card)
-      .margin({ bottom: AppSpace.md })
+   Scroll(){
+     Column({space:15}) {
+       // 闪金币余额页面
+       Column() {
+         Text('闪金币余额')
+           .width('100%')
+           .fontColor('#fff6f1f1')
+           .fontFamily('WenKai')
+           .fontSize(15)
+           .padding({top:30})
+         Row() {
+           IBestRollingText({
+             targetNum:this.coinCount,
+             fontColor: '#ffffe51f',
+             fontSize:50,
+             delay:0,
+             duration:700,
+             numWidth:40,
+             numHeight:64,
+             gap:2
+           })
+           Text(' ≈ ')
+             .fontSize(15)
+             .fontColor('#fff6f1f1')
+           // Text(`≈${(this.coinCount/100).toFixed(2)}`)
+           IBestCountTo({
+             end:(this.coinCount/100),
+             decimals: 2,
+             duration:1700,
+             fontSize:15,
+             color:'#fff6f1f1'
+           })
+           Text('元（校园消费抵扣）')
+             .fontSize(15)
+             .fontColor('#fff6f1f1')
+         }
+         .width('100%')
+         .alignItems(VerticalAlign.Bottom)
+       }
+       .width('100%')
+       .height(150)
+       .padding(15)
+       .linearGradient({
+         direction: GradientDirection.Bottom,
+         colors: [
+           ['#8B5CF6',0], ['#A575EB',0.5], ['#D6BDF7',1]
+         ]
+       })
+       .backgroundBlurStyle(BlurStyle.Thin)
 
-      // 打卡界面
-      Row() {
-        Image($r('app.media.badge_streak7'))
-          .width(AppSize.badge)
-          .height(AppSize.badge)
-        Column() {
-          Text('连续打卡7天')
-            .fontSize(AppFont.title)
-            .fontColor(AppColor.textPri)
-            .fontWeight(FontWeight.Medium)
-          Text('已经连续打卡3天，再跑4天得限定徽章')
-            .fontSize(AppFont.desc)
-            .fontColor(AppColor.textSec)
-            .margin({ top: AppSpace.xs })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        .margin({ left: AppSpace.md })
-        Button('看进度')
-          .fontSize(AppFont.label)
-          .fontColor(Color.White)
-          .backgroundColor(AppColor.textPri)
-          .borderRadius(AppRadius.chip)
-          .height(AppSize.buttonH)
-          .onClick(() => {
+       // 打卡界面
+       Row() {
+         // Image($r('app.media.badge_streak7'))
+         //   .width(60)
+         // 关联画布
+         Canvas(this.canvasRenderingContext)
+           .width(50)
+           .height(50)
+           .backgroundColor(Color.Transparent)
+           .onReady(() => {
+             // 加载动画
+             if (this.animateItem != null) {
+               // 可在此生命回调周期中加载动画，可以保证动画尺寸正确
+               this.animateItem?.resize();
+             } else {
+               // 抗锯齿的设置
+               this.canvasRenderingContext.imageSmoothingEnabled = true;
+               this.canvasRenderingContext.imageSmoothingQuality = 'medium';
+               this.loadAnimation();
+             }
+           })
+         Column() {
+           Text('7日打卡活动')
+             .fontSize(18)
+             .margin({bottom:5})
+           // Text('已经连续打卡3天，再跑4天得限定徽章')
+             Text(`已经连续打卡${this.dataParam}天,再跑${7-this.dataParam}天得限定徽章`)
+             .fontSize(13)
+             .fontColor('#ff565555')
+         }
+         .alignItems(HorizontalAlign.Start)
+         .layoutWeight(1)
+         IBestButton({
+           text:'看进度',
+           plain:true,
+           type:'success',
+           color:"#7C3AED",
+           btnBorderRadius:20,
+           onBtnClick:()=>{
+             HMRouterMgr.push({
+               navigationId:'mainNavId',
+               pageUrl:'DakaPage',
+               param: {
+                 dataParam:this.dataParam,
+                 coinCount:this.coinCount
+               }
+             },
+               {
+                 onResult:((info)=>{
+                   const result:dakaResult = info.result as dakaResult|undefined
+                   if (result) {
+                     this.dataParam = result.dataParam
+                     this.coinCount = result.coinCount
+                   }
+                 })
 
-          })
-      }
-      .width('100%')
-      .padding(AppSpace.lg)
-      .backgroundColor(AppColor.cardBg)
-      .borderRadius(AppRadius.card)
-      .margin({ bottom: AppSpace.md })
+               }
 
-      // 每日寻宝
-      Row() {
-        Column() {
-          Text('每日寻宝 50金币一次')
-            .fontSize(AppFont.title)
-            .fontColor(AppColor.textPri)
-            .fontWeight(FontWeight.Medium)
-          Text('奖池：跑鞋券/校园周边/金币翻倍')
-            .fontSize(AppFont.desc)
-            .fontColor(AppColor.textSec)
-            .margin({ top: AppSpace.xs })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        Button('去寻宝')
-          .fontSize(AppFont.label)
-          .fontColor(Color.White)
-          .backgroundColor(AppColor.textPri)
-          .borderRadius(AppRadius.chip)
-          .height(AppSize.buttonH)
-          .onClick(() => {
+             )
+           }
+         })
 
-          })
-      }
-      .width('100%')
-      .padding(AppSpace.lg)
-      .backgroundColor(AppColor.cardBg)
-      .borderRadius(AppRadius.card)
-      .margin({ bottom: AppSpace.md })
+       }
+       // .width('100%')
+       .width('calc(100% - 30vp)')
+       .padding(10)
+       .height(90)
+       // .backgroundColor(Color.Gray)
+       .margin({left:15,right:15})
+       .linearGradient({
+         direction: GradientDirection.Bottom,
+         colors: [
+           ['#ffbfff98',0],
+           ['#ffeaeceb',1]
+         ]
+       })
+       .backgroundBlurStyle(BlurStyle.Thin)
+       .border({width:1,color:'#ffd0fab6'})
+       .borderRadius(26)
 
-      // 活动页面
-      Column() {
-        this.note($r('app.media.ic_photo_24'), '深度浏览3个商品', '+10金币/上限1次', '去完成', 'runPage')
-        this.note($r('app.media.ic_stopwatch_24'), '完成1次有效阳光跑', '+20金币/每日', '去跑步', 'runPage')
-        this.note($r('app.media.ic_comment_24'), '发一天跑步日记', '+8金币/每日', '去发帖', 'runPage')
-      }
-      .width('100%')
-    }
+
+       // 每日寻宝
+       Row() {
+         Column({space:5}) {
+           Text('每日寻宝 50金币一次')
+             .fontSize(22)
+             .fontWeight(FontWeight.Bold)
+             .fontColor(Color.White)
+           Text('奖池：跑鞋券/校园周边/金币翻倍')
+         }
+         // .width('100%')
+         .alignItems(HorizontalAlign.Start)
+
+         IBestButton({
+           text:'去寻宝',
+           color: '#fffaf5f5',
+           fontColor: '#fff3a24f',
+           type:'success',
+           btnBorderRadius:20,
+           onBtnClick:()=>{
+             HMRouterMgr.push({pageUrl:'XunbaoPage'})
+           }
+         })
+       }
+       .justifyContent(FlexAlign.SpaceBetween)
+       .borderRadius(26)
+       .margin({
+         right:15,
+         left:15
+       })
+       .padding(10)
+       .height(80)
+       // .width('100%')
+       .width('calc(100% - 30vp)')
+       .linearGradient({
+         direction: GradientDirection.Right,
+         colors: [
+           ['#fff65509',0], ['#fff87c42',0.5], ['#ffefb348',1]
+         ]
+       })
+       .backgroundBlurStyle(BlurStyle.Thin)
+
+       // 活动页面
+       Column() {
+         this.note($r('app.media.ic_photo_24'), '深度浏览3个商品', '+10金币/上限1次', '去完成', 'runPage')
+         IBestDivider({
+           hairline:false,
+           lineWidth:2
+         })
+         this.note($r('app.media.ic_stopwatch_24'), '完成1次有效阳光跑', '+20金币/每日', '去跑步', 'runPage')
+         IBestDivider({
+           hairline:false,
+           lineWidth:2
+         })
+         this.note($r('app.media.ic_comment_24'), '发一天跑步日记', '+8金币/每日', '去发帖', 'runPage')
+       }
+
+       .width('calc(100% - 30vp)')
+       .height(210)
+       .backgroundColor(Color.White)
+       .padding(10)
+       .justifyContent(FlexAlign.SpaceEvenly)
+       .borderRadius(26)
+     }
+     .width('100%')
+     .height('100%')
+   }
+   .backgroundColor('#fff8f1f1')
     .width('100%')
     .height('100%')
-    .padding(AppSpace.lg)
-    .backgroundColor(AppColor.pageBg)
   }
+}
+
+
+
+interface dakaResult{
+  dataParam:number,
+  coinCount:number
 }
