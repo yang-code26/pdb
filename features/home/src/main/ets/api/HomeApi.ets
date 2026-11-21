@@ -19,6 +19,16 @@ export interface GoodsVO {
   view_count: number
 }
 
+// // 校园动态数据结构
+// export interface NewsVO {
+//   id: number
+//   title: string
+//   description: string
+//   author: string
+//   cover_url: string
+// }
+
+
 // 首页接口管理
 export class HomeApi {
 
@@ -39,4 +49,8 @@ export class HomeApi {
       '/goods/xfy/findById?id=' + id
     )
   }
+  // // 4. 获取校园动态列表
+  // static findNewsList(): Promise<ResponseVO<NewsVO[]>> {
+  //   return axiosUtil.get<NewsVO[]>('/news/xfy/findList')
+  // }
 }
