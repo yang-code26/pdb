@@ -2,9 +2,10 @@ import { HMNavigation } from '@hadss/hmrouter'
 import { Coin } from '@pdb/coin'
 import { Community } from '@pdb/community'
 import { Home } from '@pdb/home'
-import { Message } from '@pdb/message'
+import { ShanXinPage } from '@pdb/message'
 import { Mine } from '@pdb/mine'
 import { TabBarData, TabsInfo, Type } from '../model/TabBarModel'
+
 @Entry
 @ComponentV2
 struct MainPage {
@@ -40,7 +41,7 @@ struct MainPage {
                 Coin()
               }
               else if (index == Type.Message) {
-                Message()
+                ShanXinPage()
               }
               else if (index == Type.Mine) {
                 Mine()
@@ -61,3 +62,4 @@ struct MainPage {
     }
   }
 }
+

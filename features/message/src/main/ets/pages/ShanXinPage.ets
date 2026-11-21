@@ -4,7 +4,7 @@ import { EMPTY_MSG, EMPTY_SUMMARY, IdBody, ListResp, MSG_TITLES, MsgItem, Notice
 import { MsgListView } from '../views/MsgListView';
 import { MsgDetailPage } from './MsgDetailPage';
 
-const BASE_URL: string = 'http://localhost:3000';
+const BASE_URL: string = 'http://10.0.2.2:3000';
 @ComponentV2
 export struct ShanXinPage {
   @Local unreads: number[] = [0, 0, 0, 0, 0, 0];
@@ -223,7 +223,7 @@ export struct ShanXinPage {
         Column() {
           Row() {
             Text('闪信')
-              .fontSize(24)
+              .fontSize(27)
               .fontWeight(FontWeight.Bold)
               .fontColor('#12213A')
               .fontFamily('serif')
@@ -231,13 +231,14 @@ export struct ShanXinPage {
             Blank()
 
             Text('全部已读')
-              .fontSize(12)
+              .fontSize(13.5)
               .fontColor('#B4472E')
               .onClick(() => {
                 this.readAllDone();
               })
           }
           .width('100%')
+          .margin({ top: 12 })
 
           if (this.homeFailed) {
             Text('没连上后端（3000 端口），先在 D:\\pdb-server 跑 npm run dev')
@@ -252,51 +253,51 @@ export struct ShanXinPage {
               Row() {
                 Row() {
                   Image(this.icons[i])
-                    .width(20)
-                    .height(20)
+                    .width(26)
+                    .height(26)
                 }
-                .width(34)
-                .height(34)
-                .borderRadius(10)
+                .width(44)
+                .height(44)
+                .borderRadius(13)
                 .backgroundColor('#E9EEF2')
                 .justifyContent(FlexAlign.Center)
                 .alignItems(VerticalAlign.Center)
                 .shadow({ radius: 6, color: 'rgba(22,50,79,0.08)', offsetX: 0, offsetY: 2 })
-                .margin({ right: 12 })
+                .margin({ right: 14 })
 
                 Column() {
                   Text(title)
-                    .fontSize(13.5)
+                    .fontSize(15.5)
                     .fontWeight(FontWeight.Medium)
                     .fontColor('#12213A')
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
 
                   Text(this.summaries[i])
-                    .fontSize(10.5)
+                    .fontSize(12)
                     .fontColor('#9AA6AA')
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .margin({ top: 3 })
+                    .margin({ top: 4 })
                 }
                 .layoutWeight(1)
                 .alignItems(HorizontalAlign.Start)
 
                 if (this.unreads[i] > 0) {
                   Text(this.unreads[i].toString())
-                    .width(18)
-                    .height(18)
-                    .borderRadius(9)
+                    .width(21)
+                    .height(21)
+                    .borderRadius(10.5)
                     .backgroundColor('#8E2F22')
-                    .fontSize(9)
+                    .fontSize(10.5)
                     .fontColor('#FFFFFF')
                     .textAlign(TextAlign.Center)
                     .margin({ left: 6 })
                 }
               }
               .width('100%')
-              .height(56)
-              .padding({ left: 16, right: 14 })
+              .height(66)
+              .padding({ left: 16, right: 16 })
               .onClick(() => {
                 this.openCategory(i);
               })
@@ -305,7 +306,7 @@ export struct ShanXinPage {
                 Divider()
                   .strokeWidth(1)
                   .color('#E4E9ED')
-                  .margin({ left: 62 })
+                  .margin({ left: 74 })
               }
             }, (title: string, i: number) => i.toString())
           }
@@ -317,22 +318,22 @@ export struct ShanXinPage {
 
           Column() {
             Text('体育部 · 官方公告')
-              .fontSize(12)
-              .fontColor('#A9803A')
-              .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-              .border({ width: 1, color: '#C9A24A' })
-              .borderRadius(14)
+              .fontSize(13.5)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#12213A')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
 
             Text(this.noticeText)
-              .fontSize(11)
+              .fontSize(12.5)
               .fontColor('#5C6B75')
-              .lineHeight(16)
+              .lineHeight(18)
               .maxLines(this.open ? 100 : 2)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .margin({ top: 8 })
 
             Text(this.noticeTime)
-              .fontSize(10)
+              .fontSize(11)
               .fontColor('#9AA6AF')
               .margin({ top: 8 })
           }
@@ -354,7 +355,7 @@ export struct ShanXinPage {
         .width('100%')
         .height('100%')
         .backgroundColor('#EEF1F4')
-        .padding({ left: 16, right: 16, top: 16 })
+        .padding({ left: 16, right: 16, top: 24 })
       }
     }
     .width('100%')
