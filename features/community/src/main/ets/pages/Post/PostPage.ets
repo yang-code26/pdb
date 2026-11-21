@@ -12,8 +12,8 @@ export struct PostPage{
   @Builder
   NavBar(){
     Row(){
-      Text('‹').fontSize(28).fontColor('#2E3136').width(32).height(32).margin({left:20})
-      Text('发布').fontSize(17).fontColor('#1F2329').margin({left:110,top:2})
+      Text('‹').fontSize(28).fontColor('#2E3136').width(32).height(32).margin({left:20}).margin({top:25,left:30})
+      Text('发布').fontSize(17).fontColor('#1F2329').margin({left:110,top:2}).margin({top:30}).textAlign(TextAlign.Center).margin({top:25,left:60})
     }.width('100%').height(44).backgroundColor('#F4F6F8')
   }
 
@@ -33,9 +33,9 @@ export struct PostPage{
   TypeChips(){
     Scroll(){
       Row({space: 10}){
-        ForEach(this.types, (type: string, index: number) => {
+        ForEach(this.types,(type: string, index: number) => {
           Row(){
-            Text(type).fontSize(12).fontColor(index === 0 ? '#FFFFFF' : '#666B73').fontWeight(index === 0 ? FontWeight.Medium : FontWeight.Normal)
+            Text(type).fontSize(12).fontColor(index === 0 ? '#FFFFFF' : '#666B73').fontWeight(index === 0 ? FontWeight.Medium : FontWeight.Normal).margin({top:10,left:10,right:10})
           }.height(32).padding({left: 15,right: 15}).borderRadius(16).backgroundColor(index === 0 ? '#183A5C' : '#FFFFFF').border({width: 1,color: index === 0 ? '#183A5C' : '#E4E6E9'})
         }, (type: string) => type)
       }
@@ -96,7 +96,7 @@ export struct PostPage{
   PublishForm(){
     Scroll(){
       Column(){
-        Text('请选择日记类型').fontSize(13).fontColor('#6B7078').width('100%').margin({bottom: 16}).padding({ left: 18 })
+        Text('请选择日记类型').fontSize(13).fontColor('#6B7078').width('100%').margin({bottom: 16}).padding({left: 18}).margin({bottom:-40})
         this.TypeChips()
         Column(){
           this.TitleInput()
@@ -120,7 +120,7 @@ export struct PostPage{
             this.PublishForm()
           }.tabBar(this.TabBarItem(tab, index)).backgroundColor('#F4F6F8')
         }, (tab: string) => tab)
-      }.barMode(BarMode.Fixed).barWidth('100%').barHeight(38).layoutWeight(1)
+      }.barMode(BarMode.Fixed).barWidth('100%').barHeight(38).layoutWeight(1).margin({top:30})
       .onChange((index: number) => {
         this.currentTabIndex = index;
       }).backgroundColor('#F4F6F8')
