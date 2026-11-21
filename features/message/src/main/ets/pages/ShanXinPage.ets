@@ -1,10 +1,12 @@
-import axios, { AxiosResponse } from '@ohos/axios';
-import { EMPTY_MSG, EMPTY_SUMMARY, IdBody, ListResp, MSG_TITLES, MsgItem, NoticeResp, TypeBody,
-  UnreadResp } from '../model/MsgModel';
+import { HMRouterMgr } from '@hadss/hmrouter';
+import { promptAction } from '@kit.ArkUI';
+import { EMPTY_MSG, EMPTY_SUMMARY, MSG_TITLES, MsgItem, NoticeResp } from '../model/MsgModel';
+import { findList, findNotice, findUnread, PAGE_SIZE, read, readAll, remove } from '../api/MsgApi';
 import { MsgListView } from '../views/MsgListView';
 import { MsgDetailPage } from './MsgDetailPage';
 
-const BASE_URL: string = 'http://10.0.2.2:3000';
+const UNREAD_TOTAL_KEY: string = 'msgUnreadTotal';
+
 @ComponentV2
 export struct ShanXinPage {
   @Local unreads: number[] = [0, 0, 0, 0, 0, 0];
@@ -21,6 +23,10 @@ export struct ShanXinPage {
   @Local items: MsgItem[] = [];
   @Local listLoading: boolean = false;
   @Local listFailed: boolean = false;
+  @Local page: number = 1;
+  @Local hasMore: boolean = true;
+  @Local refreshing: boolean = false;
+  @Local loadingMore: boolean = false;
 
   @Local showDetail: boolean = false;
   @Local curItem: MsgItem = EMPTY_MSG;
@@ -40,144 +46,162 @@ export struct ShanXinPage {
     this.loadNotice();
   }
 
-  loadUnread() {
-    axios.get(`${BASE_URL}/message/hxy/findUnread`)
-      .then((res: AxiosResponse) => {
-        let obj: UnreadResp = res.data as UnreadResp;
-        this.homeFailed = false;
-        if (obj.code === 0) {
-          this.unreads = [
-            obj.data.byType['1'],
-            obj.data.byType['2'],
-            obj.data.byType['3'],
-            obj.data.byType['4'],
-            obj.data.byType['5'],
-            obj.data.byType['6']
-          ];
-        }
-      })
-      .catch((err: Object) => {
-        this.homeFailed = true;
-        console.error('未读数请求失败，可能后端没启动');
-      });
+  async loadUnread(): Promise<void> {
+    const obj = await findUnread();
+    if (obj.code === 0) {
+      this.homeFailed = false;
+      this.unreads = [
+        obj.data.byType['1'],
+        obj.data.byType['2'],
+        obj.data.byType['3'],
+        obj.data.byType['4'],
+        obj.data.byType['5'],
+        obj.data.byType['6']
+      ];
+      AppStorage.setOrCreate<number>(UNREAD_TOTAL_KEY, obj.data.unread);
+    } else {
+      this.homeFailed = true;
+    }
   }
 
-  loadSummaries() {
-    axios.get(`${BASE_URL}/message/hxy/findList?type=0&page=1`)
-      .then((res: AxiosResponse) => {
-        let obj: ListResp = res.data as ListResp;
-        if (obj.code !== 0) {
-          return;
-        }
-        let sums: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
-          EMPTY_SUMMARY, EMPTY_SUMMARY];
-        let seen: boolean[] = [false, false, false, false, false, false];
-        obj.data.forEach((it: MsgItem) => {
-          let idx: number = it.type - 1;
-          if (idx >= 0 && idx < 6 && !seen[idx]) {
-            seen[idx] = true;
-            sums[idx] = it.content;
-          }
-        });
-        this.summaries = sums;
-      })
-      .catch((err: Object) => {
-        console.error('摘要请求失败，可能后端没启动');
-      });
+  async loadSummaries(): Promise<void> {
+    const obj = await findList(0, 1);
+    if (obj.code !== 0) {
+      return;
+    }
+    const sums: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
+      EMPTY_SUMMARY, EMPTY_SUMMARY];
+    const seen: boolean[] = [false, false, false, false, false, false];
+    obj.data.forEach((it: MsgItem) => {
+      const idx: number = it.type - 1;
+      if (idx >= 0 && idx < 6 && !seen[idx]) {
+        seen[idx] = true;
+        sums[idx] = it.content;
+      }
+    });
+    this.summaries = sums;
   }
 
-  loadNotice() {
-    axios.get(`${BASE_URL}/message/hxy/findNotice`)
-      .then((res: AxiosResponse) => {
-        let obj: NoticeResp = res.data as NoticeResp;
-        if (obj.code === 0) {
-          this.noticeText = obj.data.content;
-          this.noticeTime = obj.data.create_time + ' · 体育教学部';
-        } else {
-          this.noticeText = obj.msg.length > 0 ? obj.msg : '暂无公告';
-          this.noticeTime = '';
-        }
-      })
-      .catch((err: Object) => {
-        this.noticeText = '公告读取失败，请确认后端（3000 端口）已启动';
-        this.noticeTime = '';
-        console.error('公告请求失败');
-      });
+  async loadNotice(): Promise<void> {
+    const obj: NoticeResp = await findNotice();
+    if (obj.code === 0) {
+      this.noticeText = obj.data.content;
+      this.noticeTime = obj.data.create_time + ' · 体育教学部';
+    } else {
+      this.noticeText = obj.msg.length > 0 ? obj.msg : '暂无公告';
+      this.noticeTime = '';
+    }
   }
 
-  readAllDone() {
-    let body: TypeBody = { type: 0 };
-    axios.post(`${BASE_URL}/message/hxy/readAll`, body)
-      .then((res: AxiosResponse) => {
-        this.loadUnread();
-        this.loadSummaries();
-        if (this.showList) {
-          this.loadList(false);
-        }
-      })
-      .catch((err: Object) => {
-        console.error('全部已读请求失败');
-      });
+  async readAllDone(): Promise<void> {
+    const ok: boolean = await readAll(0);
+    if (!ok) {
+      return;
+    }
+    await this.loadUnread();
+    await this.loadSummaries();
+    if (this.showList && !this.showDetail) {
+      await this.loadList(false, false);
+    }
   }
 
-  openCategory(i: number) {
+  openCategory(i: number): void {
     this.type = i + 1;
     this.listTitle = MSG_TITLES[i];
+    this.page = 1;
     this.items = [];
+    this.hasMore = true;
     this.listFailed = false;
     this.listLoading = true;
     this.showList = true;
     this.showDetail = false;
-    this.markReadByType();
-    this.loadList(true);
+    this.loadList(true, false);
+    this.readAllByType();
   }
 
-  markReadByType() {
-    let body: TypeBody = { type: this.type };
-    axios.post(`${BASE_URL}/message/hxy/readAll`, body)
-      .then((res: AxiosResponse) => {
-        console.info('已读提交完成');
-      })
-      .catch((err: Object) => {
-        console.error('已读提交失败');
-      });
+  async readAllByType(): Promise<void> {
+    const ok: boolean = await readAll(this.type);
+    if (ok) {
+      await this.loadUnread();
+    }
   }
 
-  loadList(showLoading: boolean) {
+  async loadList(showLoading: boolean, append: boolean): Promise<void> {
     if (showLoading) {
       this.listLoading = true;
     }
-    axios.get(`${BASE_URL}/message/hxy/findList?type=${this.type}&page=1`)
-      .then((res: AxiosResponse) => {
-        let obj: ListResp = res.data as ListResp;
-        this.listLoading = false;
-        if (obj.code === 0) {
-          this.items = obj.data;
-          this.listFailed = false;
-        } else {
-          this.listFailed = true;
-        }
-      })
-      .catch((err: Object) => {
-        this.listLoading = false;
-        this.listFailed = true;
-        console.error('消息列表请求失败，可能后端没启动');
-      });
+    const obj = await findList(this.type, this.page);
+    this.listLoading = false;
+    this.refreshing = false;
+    this.loadingMore = false;
+    if (obj.code === 0) {
+      this.listFailed = false;
+      if (append) {
+        this.items = this.items.concat(obj.data);
+      } else {
+        this.items = obj.data;
+      }
+      this.hasMore = obj.data.length >= PAGE_SIZE;
+    } else {
+      this.listFailed = true;
+    }
   }
 
-  openItem(item: MsgItem) {
+  refreshList(): void {
+    this.page = 1;
+    this.items = [];
+    this.hasMore = true;
+    this.refreshing = true;
+    this.loadList(false, false);
+  }
+
+  loadMore(): void {
+    if (!this.hasMore || this.loadingMore || this.listLoading) {
+      return;
+    }
+    this.loadingMore = true;
+    this.page = this.page + 1;
+    this.loadList(false, true);
+  }
+
+  async openItem(item: MsgItem): Promise<void> {
     this.curItem = item;
     this.showDetail = true;
+    const ok: boolean = await read(item.id);
+    if (ok) {
+      await this.loadUnread();
+      await this.loadList(false, false);
+    }
+  }
 
-    let body: IdBody = { id: item.id };
-    axios.post(`${BASE_URL}/message/hxy/read`, body)
-      .then((res: AxiosResponse) => {
-        this.loadUnread();
-        this.loadList(false);
-      })
-      .catch((err: Object) => {
-        console.error('已读请求失败');
-      });
+  /** 按 ref_type 跳到对应业务页：1=动态/社区，2=金币/寻宝，3=成绩/跑团 */
+  openRef(item: MsgItem): void {
+    let pageUrl: string = '';
+    if (item.ref_type === 1) {
+      pageUrl = 'MinePage';
+    } else if (item.ref_type === 2) {
+      pageUrl = 'coinPage';
+    } else if (item.ref_type === 3) {
+      pageUrl = 'runPage';
+    }
+    if (pageUrl.length === 0) {
+      promptAction.showToast({ message: '该消息暂无关联页面' });
+      return;
+    }
+    HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: pageUrl });
+  }
+
+  /** 删除消息：成功后回到列表并刷新未读数 */
+  async deleteItem(item: MsgItem): Promise<void> {
+    const ok: boolean = await remove(item.id);
+    if (!ok) {
+      return;
+    }
+    promptAction.showToast({ message: '已删除' });
+    this.showDetail = false;
+    await this.loadUnread();
+    await this.loadSummaries();
+    await this.loadList(false, false);
   }
 
   build() {
@@ -191,6 +215,12 @@ export struct ShanXinPage {
               kind: this.listTitle,
               onBack: () => {
                 this.showDetail = false;
+              },
+              onOpenRef: (item: MsgItem) => {
+                this.openRef(item);
+              },
+              onDelete: (item: MsgItem) => {
+                this.deleteItem(item);
               }
             })
           } else {
@@ -199,6 +229,9 @@ export struct ShanXinPage {
               items: this.items,
               loading: this.listLoading,
               failed: this.listFailed,
+              refreshing: this.refreshing,
+              loadingMore: this.loadingMore,
+              hasMore: this.hasMore,
               onBack: () => {
                 this.showList = false;
                 this.showDetail = false;
@@ -209,14 +242,19 @@ export struct ShanXinPage {
                 this.openItem(item);
               },
               onRetry: () => {
-                this.loadList(true);
+                this.loadList(true, false);
+              },
+              onRefresh: () => {
+                this.refreshList();
+              },
+              onLoadMore: () => {
+                this.loadMore();
               }
             })
           }
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#F2F4F6')
       }
 
       else {
@@ -345,20 +383,19 @@ export struct ShanXinPage {
           .shadow({ radius: 20, color: 'rgba(22,50,79,0.06)', offsetX: 0, offsetY: 6 })
           .margin({ top: 10 })
           .onClick(() => {
-            if (this.open) {
-              this.open = false;
-            } else {
-              this.open = true;
-            }
+            this.open = !this.open;
           })
         }
         .width('100%')
         .height('100%')
-        .backgroundColor('#EEF1F4')
-        .padding({ left: 16, right: 16, top: 24 })
+        .padding({ left: 16, right: 16 })
       }
     }
     .width('100%')
     .height('100%')
+    // 背景色放到最外层，整屏统一，不留分界线
+    .backgroundColor('#EEF1F4')
+    // 全屏沉浸式下内容会顶到状态栏，整体下移避开时间那一条
+    .padding({ top: 40 })
   }
 }

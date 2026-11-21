@@ -40,6 +40,23 @@ export interface NoticeResp {
   data: NoticeData;
 }
 
+/** 带身份的已读请求体 */
+export interface ReadBody {
+  id: number;
+  student_id: number;
+}
+
+/** 带身份的分类已读请求体 */
+export interface ReadAllBody {
+  type: number;
+  student_id: number;
+}
+
+/** 后端通用返回（只用到 code） */
+export interface SimpleResp {
+  code: number;
+}
+
 export interface TypeBody {
   type: number;
 }

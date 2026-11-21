@@ -6,6 +6,25 @@ import { ShanXinPage } from '@pdb/message'
 import { Mine } from '@pdb/mine'
 import { TabBarData, TabsInfo, Type } from '../model/TabBarModel'
 
+/** V1 子组件：V2 不支持 @StorageLink，用 V1 组件订阅角标数 */
+@Component
+struct MsgBadge {
+  @StorageLink('msgUnreadTotal') count: number = 0
+
+  build() {
+    if (this.count > 0) {
+      Text(this.count > 99 ? '99+' : this.count.toString())
+        .fontSize(9)
+        .fontColor(Color.White)
+        .backgroundColor('#8E2F22')
+        .borderRadius(8)
+        .height(16)
+        .padding({ left: 4, right: 4 })
+        .textAlign(TextAlign.Center)
+    }
+  }
+}
+
 @Entry
 @ComponentV2
 struct MainPage {
@@ -13,13 +32,23 @@ struct MainPage {
 
   @Builder
   tabBarBuilder(tabInfo: TabBarData) {
-    Column({ space: 5 }) {
-      Image(this.currentIndex == tabInfo.id ? tabInfo.activeIcon : tabInfo.defaultIcon)
-        .width(24)
-      Text(tabInfo.title)
-        .fontColor(this.currentIndex == tabInfo.id ? Color.Red : "#7d7d7d")
-        .fontSize(10)
+    Stack() {
+      Column({ space: 5 }) {
+        Image(this.currentIndex == tabInfo.id ? tabInfo.activeIcon : tabInfo.defaultIcon)
+          .width(24)
+        Text(tabInfo.title)
+          .fontColor(this.currentIndex == tabInfo.id ? Color.Red : "#7d7d7d")
+          .fontSize(10)
+      }
+
+      if (tabInfo.id == Type.Message) {
+        MsgBadge()
+          .align(Alignment.TopEnd)
+          .offset({ x: 14, y: -2 })
+      }
     }
+    .width(40)
+    .height(44)
   }
 
   build() {
