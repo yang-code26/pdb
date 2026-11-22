@@ -2,6 +2,13 @@ import { HomeStyle } from '../views/shouye_xfy_style'
 import { HomeApi, GoodsVO } from '../api/HomeApi'
 import { MoreDynamic } from './MoreDynamic'
 import { MoreEquipment } from './MoreEquipment'
+import { SunshineRun } from './functional/SunshineRun'
+import { CampusRun } from './functional/CampusRun'
+import { CheckIn } from './functional/CheckIn'
+import { Ranking } from './functional/Ranking'
+import { ShoeHall } from './functional/ShoeHall'
+import { SportCredit } from './functional/SportCredit'
+import { HMRouterMgr } from '@hadss/hmrouter'
 
 @ComponentV2
 export struct Home {
@@ -70,10 +77,41 @@ export struct Home {
       }
       .title('更多动态')
     }
+    else if (name === 'SunshineRun') {
+      NavDestination() {
+        SunshineRun()
+      }
+      .title('阳光跑')
+    } else if (name === 'CampusRun') {
+      NavDestination() {
+        CampusRun()
+      }
+      .title('校园跑')
+    } else if (name === 'CheckIn') {
+      NavDestination() {
+        CheckIn()
+      }
+      .title('连续打卡')
+    } else if (name === 'Ranking') {
+      NavDestination() {
+        Ranking()
+      }
+      .title('排行榜')
+    } else if (name === 'ShoeHall') {
+      NavDestination() {
+        ShoeHall()
+      }
+      .title('跑鞋堂')
+    } else if (name === 'SportCredit') {
+      NavDestination() {
+        SportCredit()
+      }
+      .title('体育学分')
+    }
   }
 
   build() {
-    Navigation(){
+    Navigation(this.pageStack){
       Scroll() {
         Column({ space: 16 }) {
 
@@ -168,13 +206,16 @@ export struct Home {
 
                 // 右侧：去任务按钮
                 Button() {
-                  Text('去任\n务')
+                  Text('去任务')
                     .fontSize(15)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(HomeStyle.white)
                     .textAlign(TextAlign.Center)
                 }
-                .width(68)
+                .onClick(()=>{
+                  HMRouterMgr.push({pageUrl:"coinMainPage"})
+                })
+                .width(80)
                 .height(60)
                 .backgroundColor(HomeStyle.gold)
                 .borderRadius(18)
@@ -192,42 +233,42 @@ export struct Home {
             .backgroundBlurStyle(BlurStyle.Thin)
             .borderRadius(16)
 
-            // 今日任务卡
-            Column({ space: 5 }) {
-
-              // 标题
-              Text('今日任务 1/3')
-                .fontSize(14)
-                .fontWeight(FontWeight.Bold)
-                .fontColor('#12213A')
-                .width('100%')
-
-              // 任务说明
-              Text('浏览 6 个商品 · 深度测试')
-                .fontSize(13)
-                .fontColor('#5C6B75')
-                .lineHeight(16.5)
-                .width('100%')
-
-              // 去完成按钮
-              Row() {
-                Button('去完成')
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(HomeStyle.white)
-                  .backgroundColor(HomeStyle.red)
-                  .borderRadius(20)
-                  .height(30)
-              }
-              .alignSelf(ItemAlign.Start)
-            }
-            .layoutWeight(1)
-            .height('100%')
-            .padding(14)
-            .justifyContent(FlexAlign.SpaceBetween)
-            .backgroundColor(HomeStyle.white)
-            .backgroundBlurStyle(BlurStyle.Thin)
-            .borderRadius(16)
+            // // 今日任务卡
+            // Column({ space: 5 }) {
+            //
+            //   // 标题
+            //   Text('今日任务 1/3')
+            //     .fontSize(14)
+            //     .fontWeight(FontWeight.Bold)
+            //     .fontColor('#12213A')
+            //     .width('100%')
+            //
+            //   // 任务说明
+            //   Text('浏览 6 个商品 · 深度测试')
+            //     .fontSize(13)
+            //     .fontColor('#5C6B75')
+            //     .lineHeight(16.5)
+            //     .width('100%')
+            //
+            //   // 去完成按钮
+            //   Row() {
+            //     Button('去完成')
+            //       .fontSize(15)
+            //       .fontWeight(FontWeight.Medium)
+            //       .fontColor(HomeStyle.white)
+            //       .backgroundColor(HomeStyle.red)
+            //       .borderRadius(20)
+            //       .height(30)
+            //   }
+            //   .alignSelf(ItemAlign.Start)
+            // }
+            // .layoutWeight(1)
+            // .height('100%')
+            // .padding(14)
+            // .justifyContent(FlexAlign.SpaceBetween)
+            // .backgroundColor(HomeStyle.white)
+            // .backgroundBlurStyle(BlurStyle.Thin)
+            // .borderRadius(16)
           }
           .width('100%')
           .height(124)
@@ -250,6 +291,9 @@ export struct Home {
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
+            .onClick(() => {
+              this.pageStack.pushPath({ name: 'SunshineRun' })
+            })
 
             // 2. 校园跑
             Column({ space: 8 }) {
@@ -265,6 +309,9 @@ export struct Home {
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
+            .onClick(() => {
+              this.pageStack.pushPath({ name: 'CampusRun' })
+            })
 
             // 3. 连续打卡
             Column({ space: 8 }) {
@@ -280,6 +327,9 @@ export struct Home {
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
+            .onClick(() => {
+              this.pageStack.pushPath({ name: 'CheckIn' })
+            })
 
             // 4. 排行榜
             Column({ space: 8 }) {
@@ -295,6 +345,9 @@ export struct Home {
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
+            .onClick(() => {
+              this.pageStack.pushPath({ name: 'Ranking' })
+            })
 
             // 5. 跑鞋堂
             Column({ space: 8 }) {
@@ -310,6 +363,9 @@ export struct Home {
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
+            .onClick(() => {
+              this.pageStack.pushPath({ name: 'ShoeHall' })
+            })
 
             // 6. 体育学分
             Column({ space: 8 }) {
@@ -325,6 +381,9 @@ export struct Home {
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
+            .onClick(() => {
+              this.pageStack.pushPath({ name: 'SportCredit' })
+            })
 
           }
           .width('100%')

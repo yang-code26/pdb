@@ -1,8 +1,8 @@
-import { HMRouterMgr } from '@hadss/hmrouter';
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter';
 import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibestservices/ibest-ui"
 import { Font } from '@kit.ArkUI'
 import lottie, { AnimationItem } from '@ohos/lottie';
-
+@HMRouter({pageUrl:'coinMainPage'})
 @ComponentV2
 export struct Coin {
   aboutToAppear(): void {
