@@ -1,6 +1,6 @@
-@Component
+@ComponentV2
 export default struct all{
-  @State cardList: CardItem[] = [
+  @Local cardList: CardItem[] = [
     {img: $rawfile("campus_dusk.jpg"), title:"傍晚的跑道，第4道是我的", sub:"U_562836·跑步日记·2.0w",like:856,msg:132},
     {img: $rawfile("campus_walk.jpg"), title:"跑完步来图书馆，绝配", sub:"书虫·学习·1.2w",like:300,msg:1255},
     {img: $rawfile("field_aerial.jpg"), title:"早起的人已经出发了", sub:"西梓·校园日常·1.7w",like:285,msg:165},

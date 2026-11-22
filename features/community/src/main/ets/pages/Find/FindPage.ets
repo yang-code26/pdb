@@ -1,8 +1,6 @@
-import { HMRouter , HMRouterMgr } from '@hadss/hmrouter';
-import { TabTitleBar } from '@kit.ArkUI';
+import { HMRouter } from '@hadss/hmrouter';
 import finding from './component/finding';
 import PostFloatButton from './component/PostFloatButton';
-import text from '@ohos.graphics.text';
 
 @HMRouter({pageUrl:"FindPage"})
 // @Entry

@@ -1,9 +1,13 @@
-import { HMRouter } from '@hadss/hmrouter';
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter';
+import finding from '../Find/component/finding';
 
 @HMRouter({pageUrl:"PostPage"})
 // @Entry
 @ComponentV2
 export struct PostPage{
+  @Param onBack: () => void = () => {
+    HMRouterMgr.pop({ navigationId: 'mainNavId' })
+  };
   @Local currentTabIndex: number = 0;
   tabs: string[] = ['跑步日记', '校园日常', '约跑搭子', '装备', '求助'];
   types: string[] = ['记录打卡', '装备晒单', '约跑召集', '跑姿交流'];
@@ -13,6 +17,7 @@ export struct PostPage{
   NavBar(){
     Row(){
       Text('‹').fontSize(28).fontColor('#2E3136').width(32).height(32).margin({left:20}).margin({top:25,left:30})
+        .onClick(() => {HMRouterMgr.replace({navigationId:'mainNavId',pageUrl:'FindPage'})})
       Text('发布').fontSize(17).fontColor('#1F2329').margin({left:110,top:2}).margin({top:30}).textAlign(TextAlign.Center).margin({top:25,left:60})
     }.width('100%').height(44).backgroundColor('#F4F6F8')
   }
