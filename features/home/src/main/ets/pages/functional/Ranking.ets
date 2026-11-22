@@ -15,5 +15,6 @@ export struct Ranking {
     .height('100%')
     .padding(20)
     .backgroundColor('#F4F7F9')
+
   }
 }

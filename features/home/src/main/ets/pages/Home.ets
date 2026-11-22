@@ -1,5 +1,5 @@
 import { HomeStyle } from '../views/shouye_xfy_style'
-import { HomeApi, GoodsVO } from '../api/HomeApi'
+import { HomeApi, GoodsVO ,BannerVO} from '../api/HomeApi'
 import { MoreDynamic } from './MoreDynamic'
 import { MoreEquipment } from './MoreEquipment'
 import { SunshineRun } from './functional/SunshineRun'
@@ -9,11 +9,16 @@ import { Ranking } from './functional/Ranking'
 import { ShoeHall } from './functional/ShoeHall'
 import { SportCredit } from './functional/SportCredit'
 import { HMRouterMgr } from '@hadss/hmrouter'
+import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibestservices/ibest-ui"
+// import { DakaPage } from '../../../../../coin/src/main/ets/views/DakaPage'
 
 @ComponentV2
 export struct Home {
-  @Local goodsList: GoodsVO[] = []
   pageStack: NavPathStack = new NavPathStack()
+  @Local goodsList: GoodsVO[] = []
+  @Local bannerList: BannerVO[] = []
+  @Local currentBannerIndex: number = 0
+  @Local coinCount:number = 111
   // @Local newsList: NewsVO[] = []
 
   async loadGoodsList() {
@@ -33,9 +38,24 @@ export struct Home {
       console.error('首页商品加载失败：' + JSON.stringify(error))
     }
   }
+  async loadBanner() {
+    try {
+      const result = await HomeApi.findBanner()
+
+      if (result.code === 200 && result.data.length > 0) {
+        this.bannerList = result.data
+        this.currentBannerIndex = 0
+        this.startBannerAutoPlay()
+        console.info('首页Banner加载成功：' + JSON.stringify(result.data))
+      }
+    } catch (error) {
+      console.error('首页Banner加载失败：' + JSON.stringify(error))
+    }
+  }
 
   aboutToAppear() {
     this.loadGoodsList()
+    this.loadBanner()
   }
 
   getGoodsImage(imageUrl: string): Resource {
@@ -64,6 +84,28 @@ export struct Home {
     return imageMap[imageName] ?? $r('app.media.gear_sneakers')
   }
 
+  private bannerTimer: number = -1
+
+  startBannerAutoPlay() {
+    if (this.bannerTimer !== -1) {
+      clearInterval(this.bannerTimer)
+    }
+
+    this.bannerTimer = setInterval(() => {
+      if (this.bannerList.length > 1) {
+        this.currentBannerIndex =
+          (this.currentBannerIndex + 1) % this.bannerList.length
+      }
+    }, 3000)
+  }
+
+  aboutToDisappear() {
+    if (this.bannerTimer !== -1) {
+      clearInterval(this.bannerTimer)
+      this.bannerTimer = -1
+    }
+  }
+
   @Builder
   pageMap(name: string) {
     if (name === 'MoreEquipment') {
@@ -71,42 +113,50 @@ export struct Home {
         MoreEquipment()
       }
       .title('更多装备')
+      .margin({top:45})
     } else if (name === 'MoreDynamic') {
       NavDestination() {
         MoreDynamic()
       }
       .title('更多动态')
+      .margin({top:45})
     }
     else if (name === 'SunshineRun') {
       NavDestination() {
         SunshineRun()
       }
       .title('阳光跑')
+      .margin({top:45})
     } else if (name === 'CampusRun') {
       NavDestination() {
         CampusRun()
       }
       .title('校园跑')
-    } else if (name === 'CheckIn') {
-      NavDestination() {
-        CheckIn()
-      }
-      .title('连续打卡')
+      .margin({top:45})
+    // } else if (name === 'CheckIn') {
+    //   NavDestination() {
+    //     CheckIn()
+    //   }
+    //   .title('连续打卡')
+    //   .margin({top:45})
     } else if (name === 'Ranking') {
       NavDestination() {
         Ranking()
       }
       .title('排行榜')
+      .margin({top:45})
     } else if (name === 'ShoeHall') {
       NavDestination() {
         ShoeHall()
       }
       .title('跑鞋堂')
+      .margin({top:45})
     } else if (name === 'SportCredit') {
       NavDestination() {
         SportCredit()
       }
       .title('体育学分')
+      .margin({top:45})
     }
   }
 
@@ -136,55 +186,111 @@ export struct Home {
                 color: '#8A97A2'
               })
           }
+          .margin({top:25})
 
           // 2. 主视觉卡片
-          Column({ space: 10 }) {
-            Text('跑者')
-              .fontSize(14)
-              .fontColor('#FFFFFF')
+          Stack({ alignContent: Alignment.BottomStart }) {
+            // Banner 背景图片
+            if (this.bannerList.length > 0) {
+              Image(this.bannerList[this.currentBannerIndex].image_url)
+                .width('100%')
+                .height(150)
+                .objectFit(ImageFit.Cover)
+            } else {
+              Column()
+                .width('100%')
+                .height(150)
+                .backgroundColor(HomeStyle.primary)
+            }
 
-            Text('今天也要动起来')
-              .fontSize(25)
-              .fontWeight(FontWeight.Bold)
-              .fontColor('#FFFFFF')
-              .lineHeight(34)
+            // 深色遮罩，保证文字清晰
+            Column()
+              .width('100%')
+              .height(150)
+              .backgroundColor('#66000000')
 
-            Text('今日已完成 0.0 / 2.0 km')
-              .fontSize(14)
-              .fontColor(HomeStyle.lightGold)
+            // Banner 文字
+            Column({ space: 10 }) {
+              if (this.bannerList.length > 0) {
+                Text(this.bannerList[this.currentBannerIndex].title)
+                  .fontSize(14)
+                  .fontColor('#FFFFFF')
 
+                Text(this.bannerList[this.currentBannerIndex].subtitle)
+                  .fontSize(25)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor('#FFFFFF')
+                  .lineHeight(34)
+              } else {
+                Text('跑者')
+                  .fontSize(14)
+                  .fontColor('#FFFFFF')
+
+                Text('今天也要动起来')
+                  .fontSize(25)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor('#FFFFFF')
+                  .lineHeight(34)
+              }
+
+              Text('今日已完成 0.0 / 2.0 km')
+                .fontSize(14)
+                .fontColor(HomeStyle.lightGold)
+            }
+            .width('100%')
+            .height('100%')
+            .padding(18)
+            .alignItems(HorizontalAlign.Start)
+            .justifyContent(FlexAlign.Center)
+
+            // // 轮播指示点
+            // if (this.bannerList.length > 1) {
+            //   Row({ space: 6 }) {
+            //     ForEach(this.bannerList, (item: BannerVO, index: number) => {
+            //       Circle()
+            //         .width(index === this.currentBannerIndex ? 16 : 6)
+            //         .height(6)
+            //         .fill(index === this.currentBannerIndex ? Color.White : '#80FFFFFF')
+            //     })
+            //   }
+            //   .alignSelf(ItemAlign.End)
+            //   .margin({ right: 18, bottom: 12 })
+            // }
           }
           .width('100%')
           .height(150)
-          .padding(18)
           .margin({ bottom: 10 })
-          .alignItems(HorizontalAlign.Start)
-          .justifyContent(FlexAlign.Center)
-          .backgroundColor(HomeStyle.primary)
           .borderRadius(HomeStyle.cardRadius)
+          .clip(true)
 
           // 3. 闪金币和今日任务
           Row({ space: 10 }) {
             // 我的闪金币卡
             Column() {
               Row() {
-
                 // 左侧：金币信息
                 Column({ space: 6 }) {
-
                   // 标题
                   Text('我的闪金币')
                     .fontSize(13)
                     .fontColor('#5C6B75')
                     .width('100%')
-
                   // 金币余额
-                  Text('200')
-                    .fontSize(30)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(HomeStyle.gold)
-                    .width('100%')
+                  // Text('111')
+                  //   .fontSize(30)
+                  //   .fontWeight(FontWeight.Bold)
+                  //   .fontColor(HomeStyle.gold)
+                  //   .width('100%')
 
+                  IBestRollingText({
+                    targetNum:this.coinCount,
+                    fontColor: HomeStyle.gold,
+                    fontSize:40,
+                    // delay:0,
+                    // duration:700,
+                    numWidth:30,
+                    numHeight:50
+                  })
                   // 金币进度条
                   Stack({ alignContent: Alignment.Start }) {
                     Row()
@@ -192,7 +298,6 @@ export struct Home {
                       .height(6)
                       .backgroundColor(HomeStyle.border)
                       .borderRadius(3)
-
                     Row()
                       .width('52%')
                       .height(6)
@@ -203,7 +308,6 @@ export struct Home {
                 }
                 .layoutWeight(1)
                 .alignItems(HorizontalAlign.Start)
-
                 // 右侧：去任务按钮
                 Button() {
                   Text('去任务')
@@ -233,42 +337,6 @@ export struct Home {
             .backgroundBlurStyle(BlurStyle.Thin)
             .borderRadius(16)
 
-            // // 今日任务卡
-            // Column({ space: 5 }) {
-            //
-            //   // 标题
-            //   Text('今日任务 1/3')
-            //     .fontSize(14)
-            //     .fontWeight(FontWeight.Bold)
-            //     .fontColor('#12213A')
-            //     .width('100%')
-            //
-            //   // 任务说明
-            //   Text('浏览 6 个商品 · 深度测试')
-            //     .fontSize(13)
-            //     .fontColor('#5C6B75')
-            //     .lineHeight(16.5)
-            //     .width('100%')
-            //
-            //   // 去完成按钮
-            //   Row() {
-            //     Button('去完成')
-            //       .fontSize(15)
-            //       .fontWeight(FontWeight.Medium)
-            //       .fontColor(HomeStyle.white)
-            //       .backgroundColor(HomeStyle.red)
-            //       .borderRadius(20)
-            //       .height(30)
-            //   }
-            //   .alignSelf(ItemAlign.Start)
-            // }
-            // .layoutWeight(1)
-            // .height('100%')
-            // .padding(14)
-            // .justifyContent(FlexAlign.SpaceBetween)
-            // .backgroundColor(HomeStyle.white)
-            // .backgroundBlurStyle(BlurStyle.Thin)
-            // .borderRadius(16)
           }
           .width('100%')
           .height(124)
@@ -328,7 +396,14 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              this.pageStack.pushPath({ name: 'CheckIn' })
+              // this.pageStack.pushPath({ name: 'CheckIn' })
+              HMRouterMgr.push({
+                pageUrl: 'DakaPage',
+                param: {
+                  dataParam: 0,
+                  coinCount: this.coinCount
+                }
+              })
             })
 
             // 4. 排行榜
