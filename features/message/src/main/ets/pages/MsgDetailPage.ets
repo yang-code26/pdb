@@ -5,6 +5,8 @@ export struct MsgDetailPage {
   @Param @Require item: MsgItem = { id: 0, type: 0, title: '', content: '', ref_type: 0, ref_id: 0, is_read: 1, time: '' }
   @Param @Require kind: string = ''
   @Event onBack: () => void = () => {}
+  @Event onOpenRef: (item: MsgItem) => void = (item: MsgItem) => {}
+  @Event onDelete: (item: MsgItem) => void = (item: MsgItem) => {}
 
   build() {
     Column() {
@@ -102,6 +104,18 @@ export struct MsgDetailPage {
         }
         .width('100%')
         .margin({ top: 5 })
+
+        if (this.item.ref_id > 0) {
+          Text('查看关联内容 ›')
+            .fontSize(12)
+            .fontColor('#B4472E')
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .padding({ top: 12, bottom: 4 })
+            .onClick(() => {
+              this.onOpenRef(this.item);
+            })
+        }
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
@@ -110,6 +124,20 @@ export struct MsgDetailPage {
       .backgroundColor('#FFFFFF')
       .shadow({ radius: 14, color: 'rgba(22,50,79,0.05)', offsetX: 0, offsetY: 4 })
       .margin({ top: 22 })
+
+      Text('删除这条消息')
+        .fontSize(13)
+        .fontColor('#8E2F22')
+        .width('60%')
+        .height(36)
+        .borderRadius(18)
+        .backgroundColor('#FFFFFF')
+        .border({ width: 1, color: '#E4E9ED' })
+        .textAlign(TextAlign.Center)
+        .margin({ top: 16 })
+        .onClick(() => {
+          this.onDelete(this.item);
+        })
 
       Blank()
     }

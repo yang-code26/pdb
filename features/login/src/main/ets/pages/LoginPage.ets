@@ -11,6 +11,7 @@ import { LoginBus } from '../utils/LoginBus'
 export struct LoginPage {
   @Local phone :string = ''
   @Local passWord : string = ''
+  @Local agreed : boolean = false
   aboutToAppear(): void {
     font.registerFont({
       familyName:'HeiTi',
@@ -71,6 +72,7 @@ export struct LoginPage {
               .shape(CheckBoxShape.ROUNDED_SQUARE)
               .selectedColor('#FF5A36')
               .size({ width: 16, height: 16 })
+              .onChange((val:boolean)=>{this.agreed=val})
             Text() {
               Span('我已阅读并同意 ')
               Span('《跑道白用户服务协议》').fontColor('#FF8A5C')
@@ -113,10 +115,17 @@ export struct LoginPage {
                 promptAction.showToast({message:'请输入手机号和密码'})
                 return
               }
+              if(this.passWord.length<6){
+                promptAction.showToast({message:'密码至少六位'})
+                return
+              }
+              if(!this.agreed){
+                promptAction.showToast({message:'请先阅读并同意协议'})
+                return
+              }
               const u : LoginParam = {phoneNumber : this.phone , passWord : this.passWord}
               try{
                 // console.info('发送的数据: ' + JSON.stringify(u))
-
                 const res = await login(u)
                 if(res.code==200){
                   promptAction.showToast({message:'登录成功'})
