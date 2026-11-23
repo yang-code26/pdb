@@ -1,491 +1,421 @@
-import { RunStyle } from '../utils/RunStyle'   // 设计规格本：颜色、字体、玻璃常量
+import { HMRouter } from '@hadss/hmrouter'                    // 路由注解
+import { promptAction, window } from '@kit.ArkUI'             // 吐司 + 窗口(取状态栏高度)
+import { LocationUtil } from '@pura/harmony-utils'            // 定位库：采点、算距离、转坐标
+import { geoLocationManager } from '@kit.LocationKit'         // 定位数据类型 Location
+import { mapCommon } from '@kit.MapKit'                       // 仅用坐标类型（LocationUtil 转换需要）
+import { RunStyle } from '../utils/RunStyle'                  // 设计规格本
+import {                                                      // 高德鸿蒙地图 SDK
+  AMap, MapsInitializer, MapView, MapViewComponent, MapViewManager,
+  LatLng, CameraUpdateFactory, Polyline, PolylineOptions,
+  Marker, MarkerOptions, BitmapDescriptorFactory              // 地图标记三件套
+} from '@amap/amap_lbs_map3d'
 
-// ============================================================
-// 数据类：ArkTS 要求对象有"户口"（显式声明的类）
-// ============================================================
+// ===== 顶层初始化：必须在使用地图组件之前调用 =====
+MapsInitializer.setApiKey('a27a7469d8a18923a3ccad81d1476a43') // 你的高德 Key
 
-// 跑步规则（第 8 步接接口后，值改成 findRule 从服务器拉）
+let amapInstance: AMap | null = null                          // 全局地图对象
+let pendingTarget: mapCommon.LatLng | null = null             // ★首次定位点（地图异步就绪后用它对准）
+
+// 注册地图创建回调（全局，一次）
+MapViewManager.getInstance().registerMapViewCreatedCallback((mapview?: MapView, mapViewName?: string) => {
+  if (!mapview) { return }
+  mapview.onCreate()
+  mapview.getMapAsync((map: AMap): void => {
+    amapInstance = map
+    // ★地图就绪后：若已拿到真实定位就对准真实位置，否则先放济南兜底
+    if (pendingTarget !== null) {
+      map.moveCamera(CameraUpdateFactory.newLatLngZoom(
+        new LatLng(pendingTarget.latitude, pendingTarget.longitude), 17))
+    } else {
+      map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(36.651, 117.121), 17))
+    }
+  })
+})
+
+// ============ 数据类 ============
 export class RunRule {
-  paceMinSec: number = 240    // 配速下限（秒/公里）= 4'00"
-  paceMaxSec: number = 600    // 配速上限 = 10'00"
-  targetKm: number = 2.0      // 每日目标里程
-  coinAward: number = 20      // 打卡奖励金币
+  paceMinSec: number = 240                      // 配速下限 4'00"/km
+  paceMaxSec: number = 600                      // 配速上限 10'00"/km
+  targetKm: number = 2.0
+  coinAward: number = 20
 }
-
-// 单条跑步记录（先做端侧演示数据；第 8 步换成 findHistory 拉服务器数据）
 export class RunRecord {
-  runDate: string             // 日期，如 '11-15'
-  distanceKm: number          // 里程
-  durationSec: number         // 用时（秒）
-  isValid: boolean            // 是否有效（配速达标 = 有效）
-
-  constructor(runDate: string, distanceKm: number, durationSec: number, isValid: boolean) {
-    this.runDate = runDate
-    this.distanceKm = distanceKm
-    this.durationSec = durationSec
-    this.isValid = isValid
+  runDate: string; distanceKm: number; durationSec: number; isValid: boolean
+  constructor(date: string, km: number, sec: number, valid: boolean) {
+    this.runDate = date; this.distanceKm = km; this.durationSec = sec; this.isValid = valid
   }
 }
-@Preview                // 替代 @Entry：预览器可单独渲染，无 ACE 警告
-@ComponentV2            // V2 状态管理，全项目统一
+
+@HMRouter({ pageUrl: 'runPage' })
+@ComponentV2
 export struct Run {
 
-  // ============================================================
-  // 一、会变的数据（@Local：一变界面自动刷新）
-  // ============================================================
-  @Local durationSec: number = 0               // 用时（秒）
-  @Local distanceKm: number = 0                // 本次里程（公里）
-  @Local isPressed: boolean = false            // 按钮是否被按下（缩放反馈用）
-  @Local btnPhase: string = 'running'          // 按钮阶段：running / success / done
-  @Local listState: string = 'done'            // 记录列表状态：loading / empty / error / done
-  @Local records: Array<RunRecord> = [         // 演示数据：含 1 条无效记录，展示双编码
-    new RunRecord('11-14', 2.15, 1341, true),
-    new RunRecord('11-13', 2.30, 1145, false), // 这条配速越界 → 无效
-    new RunRecord('11-12', 2.08, 1278, true),
-    new RunRecord('11-11', 2.22, 1352, true)
-  ]
+  // ===== 一、会变的数据 (@Local) =====
+  @Local phase: string = 'ready'
+  @Local durationSec: number = 0                // 墙钟时长（显示"总时长"）
+  @Local distanceKm: number = 0                 // 总距离（公里，真实GPS累计）
+  @Local instantPaceSec: number = 0             // ★实时配速（秒/公里，由GPS点算，平滑）
+  @Local demoMode: boolean = false
+  @Local locating: boolean = false
+  @Local gpsTip: string = '定位中…'
+  @Local showRecords: boolean = false
+  @Local topPad: number = 0                     // ★状态栏高度(vp)，给顶部留白
 
-  private timerId: number = -1                 // 秒表定时器编号
-  private flashTimerId: number = -1            // "打卡成功"绿色闪 400ms 的定时器
-  private lastClickTs: number = 0              // 上次点击时间戳（防连点用）
-  private readonly demoSpeedKmh: number = 8.6  // 演示速度 8.6 km/h，正式版换定位增量
-  private readonly rule: RunRule = new RunRule()
-
-  // ============================================================
-  // 二、算出来的数据（@Computed：来源一变自动重算）
-  // ============================================================
-  @Computed
-  get durationDisplay(): string {              // 724 秒 → 12'04"
-    const m = Math.floor(this.durationSec / 60)
+  // ===== 二、算出来的数据 (@Computed) =====
+  @Computed get distDisplay(): string {
+    return this.distanceKm.toFixed(2)
+  }
+  @Computed get timeDisplay(): string {
+    const h = Math.floor(this.durationSec / 3600)
+    const m = Math.floor((this.durationSec % 3600) / 60)
     const s = this.durationSec % 60
-    return m.toString().padStart(2, '0') + "'" + s.toString().padStart(2, '0') + '"'
+    return h.toString().padStart(2, '0') + ':' + m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0')
+  }
+  @Computed get paceDisplay(): string {         // ★用GPS算出的实时配速
+    if (this.instantPaceSec <= 0) { return "-'--\"" }
+    return this.formatPace(Math.round(this.instantPaceSec))
+  }
+  @Computed get isPaceValid(): boolean {
+    if (this.instantPaceSec <= 0) { return true }
+    return this.instantPaceSec >= this.rule.paceMinSec && this.instantPaceSec <= this.rule.paceMaxSec
   }
 
-  @Computed
-  get paceDisplay(): string {                  // 424 秒/公里 → 6'29"
-    if (this.distanceKm < 0.01) return "--'--\""
-    return this.formatPace(Math.round(this.durationSec / this.distanceKm))
+  // ===== 三、非状态字段 =====
+  private timerId: number = -1
+  private readonly rule: RunRule = new RunRule()
+  private polylines: Polyline[] = []
+  private myMarker: Marker | null = null        // 我的位置标记（钉在真实经纬度）
+  private allPoints: mapCommon.LatLng[] = []
+  private lastPoint: mapCommon.LatLng | null = null
+  private lastFixTime: number = 0               // ★上一个有效点的真实时间戳(ms)
+  private records: RunRecord[] = []
+  private locationCallback = (loc: geoLocationManager.Location): void => { this.onLocation(loc) }
+
+  // ===== 四、生命周期 =====
+  aboutToAppear(): void {                       // ★进页面：取状态栏高度 + 首次定位
+    this.readStatusBarHeight()
+    this.initMyLocation()
+  }
+  aboutToDisappear(): void {
+    this.stopClock(); this.stopLocation(); this.clearPath()
   }
 
-  @Computed
-  get isPaceValid(): boolean {                 // 配速是否在规则区间内
-    if (this.distanceKm < 0.01) return true
-    const p = Math.round(this.durationSec / this.distanceKm)
-    return p >= this.rule.paceMinSec && p <= this.rule.paceMaxSec
+  // ===== 五、状态栏高度 + 首次定位 =====
+  private readStatusBarHeight(): void {         // ★解决文字压状态栏
+    try {
+      window.getLastWindow(getContext(this)).then((win: window.Window) => {
+        const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+        this.topPad = px2vp(area.topRect.height) // px → vp
+      }).catch(() => { this.topPad = 24 })
+    } catch (e) { this.topPad = 24 }            // 拿不到就给个兜底值
+  }
+  private async initMyLocation(): Promise<void> { // ★解决初始定位不准
+    try {
+      const grant = await LocationUtil.requestLocationPermissions()
+      if (!grant) { this.gpsTip = '未授权定位'; return }
+      if (!LocationUtil.isLocationEnabled()) { this.gpsTip = '请开定位开关'; return }
+      const loc = await LocationUtil.getCurrentLocationEasy()   // 单次定位(WGS84)
+      const raw: mapCommon.LatLng = { latitude: loc.latitude, longitude: loc.longitude }
+      const gcj: mapCommon.LatLng = LocationUtil.convertCoordinateEasy(raw) // 转GCJ02
+      pendingTarget = gcj                       // 存起来给地图回调用
+      this.lastPoint = gcj                      // 作为轨迹起点
+      this.lastFixTime = Date.now()
+      this.moveCamera(gcj)                      // 若地图已就绪立即对准
+      this.updateMyMarker(gcj)                  // 放蓝色图标
+      this.gpsTip = '已定位'
+    } catch (e) { this.gpsTip = '定位中…' }
   }
 
-  @Computed
-  get kcal(): number {                         // 热量估算：约 60 千卡/公里
-    return Math.round(this.distanceKm * 60)
+  // ===== 六、计时 + 持续定位 =====
+  private startClock(): void {
+    if (this.timerId !== -1) { return }
+    this.timerId = setInterval(() => { this.durationSec += 1 }, 1000) // 只走墙钟，距离全靠GPS
+  }
+  private stopClock(): void {
+    if (this.timerId !== -1) { clearInterval(this.timerId); this.timerId = -1 }
+  }
+  private async startRealLocation(): Promise<void> {
+    try {
+      const grant = await LocationUtil.requestLocationPermissions()
+      if (!grant) { this.gpsTip = '未授权定位'; return }
+      if (!LocationUtil.isLocationEnabled()) { this.gpsTip = '请开定位开关'; return }
+      const request: geoLocationManager.LocationRequest = {
+        priority: geoLocationManager.LocationRequestPriority.FIRST_FIX,
+        scenario: geoLocationManager.LocationRequestScenario.UNSET,
+        timeInterval: 1, distanceInterval: 0, maxAccuracy: 0   // ★1秒采点，轨迹更细
+      }
+      LocationUtil.onLocationChange(request, this.locationCallback)
+      LocationUtil.onLocationError((err: geoLocationManager.LocationError): void => {
+        this.gpsTip = '定位异常 ' + err
+      })
+      this.locating = true; this.gpsTip = 'GPS 信号强'
+    } catch (e) { this.gpsTip = '定位启动失败' }
+  }
+  private stopLocation(): void {
+    if (this.locating) { LocationUtil.offLocationChange(); LocationUtil.offLocationError(); this.locating = false }
+  }
+  private onLocation(loc: geoLocationManager.Location): void { // ★真实点 → 距离 + 实时配速
+    if (this.phase !== 'running') { return }
+    if (loc.accuracy > 60) { return }            // 精度太差丢弃(室外一般5~30米)
+    const raw: mapCommon.LatLng = { latitude: loc.latitude, longitude: loc.longitude }
+    const gcj: mapCommon.LatLng = LocationUtil.convertCoordinateEasy(raw)
+    const now = Date.now()
+
+    if (this.lastPoint === null) {                // 兜底：没有起点就初始化
+      this.lastPoint = gcj; this.lastFixTime = now; this.allPoints.push(gcj)
+      return
+    }
+    const meters = LocationUtil.calculateDistanceEasy(
+      this.lastPoint.latitude, this.lastPoint.longitude, gcj.latitude, gcj.longitude)
+    if (meters > 100) { return }                  // 跳点(信号漂移)直接丢弃，不动起点
+    if (meters < 0.5) { return }                  // 微小抖动忽略，等累积够再算
+
+    const dtSec = (now - this.lastFixTime) / 1000 // ★用真实时间差，不用墙钟秒表
+    if (dtSec > 0 && dtSec <= 10) {
+      this.distanceKm += meters / 1000           // 距离 = 真实位移累加
+      const instantPace = 1000 * dtSec / meters  // 秒/公里
+      // 指数平滑，避免配速跳来跳去；首点直接采用
+      this.instantPaceSec = this.instantPaceSec <= 0
+        ? instantPace
+        : this.instantPaceSec * 0.6 + instantPace * 0.4
+      this.allPoints.push(gcj)
+      this.addSegment(this.lastPoint, gcj)
+    }
+    this.lastPoint = gcj                          // 更新起点和时间戳
+    this.lastFixTime = now
+    this.updateMyMarker(gcj)                      // 图标钉到新位置
   }
 
-  @Computed
-  get progressPct(): number {                  // 目标完成百分比，封顶 100
-    return Math.min(100, Math.round(this.distanceKm / this.rule.targetKm * 100))
+  // ===== 七、高德地图：标记 + 轨迹 =====
+  private updateMyMarker(point: mapCommon.LatLng): void {
+    if (amapInstance === null) { return }
+    const pos = new LatLng(point.latitude, point.longitude)
+    if (this.myMarker === null) {
+      const opts: MarkerOptions = new MarkerOptions()
+      opts.setPosition(pos)
+      opts.setIcon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE))
+      opts.setAnchor(0.5, 1.0)
+      opts.setTitle('我的位置')
+      const marker: Marker | undefined = amapInstance.addMarker(opts)
+      if (marker) { this.myMarker = marker }
+    } else {
+      this.myMarker.setPosition(pos)             // 只改位置，随地图移动
+    }
+  }
+  private addSegment(from: mapCommon.LatLng, to: mapCommon.LatLng): void {
+    if (amapInstance === null) { return }
+    const options: PolylineOptions = new PolylineOptions()
+    options.add(new LatLng(from.latitude, from.longitude))
+    options.add(new LatLng(to.latitude, to.longitude))
+    options.setColor(0xFF4A90F5)
+    options.setWidth(8)
+    const line: Polyline | undefined = amapInstance.addPolyline(options)
+    if (line) { this.polylines.push(line) }
+  }
+  private clearPath(): void {
+    for (const line of this.polylines) { line.remove() }
+    this.polylines = []
+    if (this.myMarker !== null) { this.myMarker.remove(); this.myMarker = null }
+  }
+  private moveCamera(point: mapCommon.LatLng): void {
+    if (amapInstance === null) { return }
+    amapInstance.moveCamera(CameraUpdateFactory.newLatLngZoom(
+      new LatLng(point.latitude, point.longitude), 17))
   }
 
-  // 普通工具方法：秒 → 6'29" 格式（给记录行复用）
+  // ===== 八、状态机 =====
+  private startRun(): void {
+    this.phase = 'running'; this.startClock()
+    this.instantPaceSec = 0; this.lastFixTime = Date.now() // ★起跑重置配速/时间基准
+    if (this.lastPoint !== null) {                          // 起跑瞬间放一次标记
+      this.updateMyMarker(this.lastPoint); this.moveCamera(this.lastPoint)
+    }
+    if (!this.demoMode) { this.startRealLocation() }
+  }
+  private pauseRun(): void {
+    this.phase = 'paused'; this.stopClock(); this.stopLocation()
+  }
+  private resumeRun(): void {
+    this.phase = 'running'; this.startClock()
+    this.lastFixTime = Date.now()                           // ★继续时重置时间基准，避免暂停时长算进配速
+    if (!this.demoMode) { this.startRealLocation() }
+  }
+  private finishRun(): void {
+    this.phase = 'finished'; this.stopClock(); this.stopLocation()
+    const rec = new RunRecord('11-22', this.distanceKm, this.durationSec, this.isPaceValid)
+    this.records = [rec, ...this.records]
+    promptAction.showToast({ message: this.isPaceValid ? '本次有效 · 可领金币' : '配速越界 · 无效' })
+  }
+  private resetRun(): void {
+    this.stopClock(); this.stopLocation(); this.clearPath()
+    this.phase = 'ready'; this.durationSec = 0; this.distanceKm = 0; this.instantPaceSec = 0
+    this.allPoints = []; this.gpsTip = '定位中…'
+  }
   private formatPace(sec: number): string {
     return Math.floor(sec / 60) + "'" + (sec % 60).toString().padStart(2, '0') + '"'
   }
 
-  // ============================================================
-  // 三、生命周期
-  // ============================================================
-  aboutToAppear(): void {                      // 进页面：起秒表
-    this.timerId = setInterval(() => {
-      this.durationSec += 1
-      this.distanceKm =
-        Math.round((this.distanceKm + this.demoSpeedKmh / 3600) * 1000) / 1000
-    }, 1000)
+  // ===== 九、顶部标题条 =====
+  @Builder TopBar() {
+    Row({ space: 6 }) {
+      Text('🏃').fontSize(20)
+      Text('户外跑步').fontSize(19).fontWeight(500)
+        .fontColor('#1A1A1F').fontFamily(RunStyle.SERIF)
+      Blank()
+      Row({ space: 4 }) {
+        Circle({ width: 6, height: 6 }).fill(this.locating ? '#4A90F5' : '#E05C3E')
+        Text(this.gpsTip).fontSize(11).fontColor('#5A5A66')
+      }.padding({ left: 10, right: 10, top: 5, bottom: 5 })
+      .borderRadius(14).backgroundColor('rgba(255,255,255,0.9)')
+    }.width('100%').height(36)
   }
 
-  aboutToDisappear(): void {                   // 离页面：两个定时器都要清
-    if (this.timerId !== -1) {
-      clearInterval(this.timerId)
-      this.timerId = -1
-    }
-    if (this.flashTimerId !== -1) {
-      clearTimeout(this.flashTimerId)
-      this.flashTimerId = -1
-    }
-  }
-
-  // ============================================================
-  // 四、打卡动作（防连点 + 停表 + 变绿回弹 + 列表联动）
-  // ============================================================
-  private onFinish(): void {
-    const now = Date.now()                     // 防连点：800ms 内的第二次点击直接忽略
-    if (now - this.lastClickTs < 800) {
-      return
-    }
-    this.lastClickTs = now
-    if (this.btnPhase !== 'running') {         // 已打卡过就不再执行
-      return
-    }
-
-    clearInterval(this.timerId)                // 停表
-    this.timerId = -1
-    this.btnPhase = 'success'                  // 按钮变绿："打卡成功"
-
-    // 把本次跑步插到记录列表最顶部（重新赋值数组，保证界面刷新）
-    const today = new RunRecord('11-15', this.distanceKm, this.durationSec, this.isPaceValid)
-    this.records = [today, ...this.records]
-
-    this.flashTimerId = setTimeout(() => {     // 400ms 后从"成功"切到"已打卡"禁用态
-      this.btnPhase = 'done'
-      this.flashTimerId = -1
-    }, 400)
-  }
-
-  // ============================================================
-  // 五、模块一：玻璃计时牌（左里程 · 右用时 · 下排三胶囊）
-  // ============================================================
-  @Builder
-  TimerCard() {
-    Column() {
-      Row() {                                  // 第一行：左"里程" 右"用时"
-        Column({ space: 4 }) {
-          Text('本次里程')
-            .fontSize(11)
-            .fontColor(RunStyle.LABEL_BLUE)
-            .letterSpacing(1)
-          Row({ space: 6,  }) {
-            Text(this.distanceKm.toFixed(2))   // 活数据：里程 2 位小数
-              .fontSize(44)                    // 全页唯一主角
-              .fontWeight(700)
-              .fontColor('#FFFFFF')
-              .fontFamily(RunStyle.SERIF)
-              .width(148)                      // 固定盒子防数字横跳
-              .textAlign(TextAlign.LEFT)       // 你这套 SDK：TextAlign 是全大写家族
-            Text('km')
-              .fontSize(13)
-              .fontColor(RunStyle.LABEL_BLUE)
-              .margin({ bottom: 9 })           // 抬 9，与大数字基线对齐
-          }
-        }
-        .alignItems(HorizontalAlign.Start)
-
-        Blank()                                // 弹簧：把左右两栏推到两端
-
-        Column({ space: 4 }) {
-          Text('用时')
-            .fontSize(11)
-            .fontColor(RunStyle.LABEL_BLUE)
-            .letterSpacing(1)
-          Text(this.durationDisplay)           // 活数据：12'04"
-            .fontSize(23)
-            .fontWeight(500)
-            .fontColor(RunStyle.GOLD_TEXT)     // 金色只绑成绩
-            .fontFamily(RunStyle.SERIF)
-        }
-        .alignItems(HorizontalAlign.End)
-      }
-      .width('100%')
-
-      Row({ space: 8 }) {                      // 第二行：三颗胶囊
-        Text(`配速 ${this.paceDisplay}`)
-          .fontSize(10.5)
-          .fontColor(this.isPaceValid ? '#95DDC0' : '#F0B4A3')
-          .padding({ left: 10, right: 10 })
-          .height(26).borderRadius(13)
-          .backgroundColor(this.isPaceValid ? 'rgba(46,125,91,0.24)' : 'rgba(180,71,46,0.24)')
-
-        Text(`热量 ${this.kcal} kcal`)
-          .fontSize(10.5)
-          .fontColor('#EDC98A')
-          .padding({ left: 10, right: 10 })
-          .height(26).borderRadius(13)
-          .backgroundColor('rgba(201,150,63,0.22)')
-
-        Text(this.distanceKm >= this.rule.targetKm ? '已达标' : '配速达标')
-          .fontSize(10.5)
-          .fontColor('#F0B4A3')
-          .padding({ left: 10, right: 10 })
-          .height(26).borderRadius(13)
-          .backgroundColor('rgba(180,71,46,0.24)')
-      }
-      .width('100%')
-      .margin({ top: 12 })
-    }
-    .width('100%')
-    .height(142)
-    .padding({ left: 20, right: 20, top: 16, bottom: 12 })
-    .borderRadius(20)
-    .linearGradient({                          // 染层：斜向深靛渐变
-      angle: 160,
-      colors: [[RunStyle.TIMER_BG_1, 0.0], [RunStyle.TIMER_BG_2, 1.0]]
-    })
-    .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR, { colorMode: ThemeColorMode.DARK })
-    .border({ width: 1, color: 'rgba(255,255,255,0.18)' })   // 边缘反光
-  }
-
-  // ============================================================
-  // 六、模块二：目标玻璃卡（左文字 + 自制渐变进度条，右缩略图）
-  // ============================================================
-  @Builder
-  TargetCard() {
-    Row({ space: 12 }) {
-      Column({ space: 6 }) {
-        Text('今日目标')
-          .fontSize(10.5)
-          .fontColor('#C4D3DF')
-          .letterSpacing(1)
-
-        Row({ space: 6 }) {
-          Text(this.rule.targetKm.toFixed(1))  // 2.0，从规则来，不写死
-            .fontSize(38)                      // 第二大字
-            .fontWeight(700)
-            .fontColor('#FFFFFF')
-            .fontFamily(RunStyle.SERIF)
-          Text('km')
-            .fontSize(12)
-            .fontColor('#C4D3DF')
-            .margin({ bottom: 8 })
-        }
-
-        Stack({ alignContent: Alignment.Start }) {   // 自制进度条：两层叠
-          Row()                                // 底槽：全长半透明白
-            .width('100%').height(6)
-            .borderRadius(3)
-            .backgroundColor('rgba(255,255,255,0.15)')
-          Row()                                // 前景：宽度 = 百分比，绿→金渐变
-            .width(this.progressPct + '%')
-            .height(6)
-            .borderRadius(3)
-            .linearGradient({
-              angle: 90,                       // 90 度 = 从左往右
-              colors: [['#3FAE82', 0.0], ['#C9963F', 1.0]]
-            })
-        }
-        .width('100%')
-
-        Text(`已完成 ${this.progressPct}%`)
-          .fontSize(10.5)
-          .fontColor('#C4D3DF')
-      }
-      .layoutWeight(1)                         // 弹簧占比：占满缩略图以外的宽度
-      .alignItems(HorizontalAlign.Start)
-
-      Image($r('app.media.img_1'))       // 右侧缩略图：与底图同源
-        .width(74).height(74)
-        .borderRadius(14)
-        .objectFit(ImageFit.Cover)
-    }
-    .width('100%')
-    .height(112)
-    .padding({ left: 18, right: 18 })
-    .borderRadius(18)
-    .linearGradient({                          // 白玻璃：比计时牌"轻"一档
-      angle: 160,
-      colors: [['rgba(255,255,255,0.18)', 0.0], ['rgba(255,255,255,0.08)', 1.0]]
-    })
-    .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR, { colorMode: ThemeColorMode.DARK })
-    .border({ width: 1, color: 'rgba(255,255,255,0.24)' })
-    .alignItems(VerticalAlign.Center)
-  }
-
-  // ============================================================
-  // 七、模块三：结束打卡按钮（四态 + 防连点 + 变绿回弹）
-  // ============================================================
-  @Builder
-  FinishButton() {
+  // ===== 十、两侧悬浮控件 =====
+  @Builder FloatingControls() {
     Row() {
-      Text(this.btnPhase === 'running' ? '结束打卡'
-        : (this.btnPhase === 'success' ? '打卡成功' : '今天已打卡'))
-      // 三阶段文案：跑步中 → 打卡成功（绿，400ms）→ 今天已打卡（禁用）
-        .fontSize(15.5)
-        .fontWeight(600)
-        .fontColor(this.btnPhase === 'done' ? '#E3C4BA' : '#FFFFFF')
-        .letterSpacing(1)
-    }
-    .width('100%')
-    .height(48)
-    .borderRadius(24)                          // 高 48 的一半 → 完全胶囊
-    .justifyContent(FlexAlign.Center)          // 文字水平居中
-    .linearGradient(this.btnPhase === 'running'
-      ? { angle: 90, colors: [['#B4472E', 0.0], ['#D2603F', 1.0]] }   // 默认：砖红渐变
-      : { angle: 90, colors: [['#B4472E', 0.0], ['#B4472E', 1.0]] })  // 非 running 时占位
-    .backgroundColor(this.btnPhase === 'success' ? '#3FAE82'          // 成功：松绿
-      : (this.btnPhase === 'done' ? 'rgba(227,196,186,0.18)'          // 已打卡：禁用淡底
-        : 'rgba(0,0,0,0)'))                     // running：透明底，露出渐变
-    .scale({ x: this.isPressed && this.btnPhase === 'running' ? 0.97 : 1.0,
-      y: this.isPressed && this.btnPhase === 'running' ? 0.97 : 1.0 })
-    .animation({ duration: 150 })              // 缩放/颜色变化自动做 150ms 过渡
-    .onTouch((event: TouchEvent) => {          // 按下/抬起 → 缩放反馈
-      if (event.type === TouchType.Down) {
-        this.isPressed = true
-      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-        this.isPressed = false
+      Row({ space: 8 }) {
+        Stack() {
+          Circle({ width: 26, height: 26 }).fill('#E8E8EE')
+          Text('·').fontSize(18).fontColor('#9A9AA5')
+        }
+        Text('运动实况').fontSize(13).fontWeight(500).fontColor('#2B2B31')
+      }.height(40).padding({ left: 8, right: 14 })
+      .borderRadius(20).backgroundColor('#FFFFFF')
+      .shadow({ radius: 10, color: 'rgba(0,0,0,0.10)', offsetY: 2 })
+      .onClick(() => { this.showRecords = !this.showRecords })
+
+      Blank()
+
+      Stack() {
+        Circle({ width: 44, height: 44 }).fill('#FFFFFF')
+        Circle({ width: 18, height: 18 }).stroke('#2B2B31').strokeWidth(2).fill(Color.Transparent)
       }
-    })
-    .onClick(() => {
-      if (this.btnPhase === 'running') {       // 只有 running 阶段才响应
-        this.onFinish()
-      }
-    })
+      .shadow({ radius: 10, color: 'rgba(0,0,0,0.12)', offsetY: 2 })
+      .onClick(() => { if (this.lastPoint !== null) { this.moveCamera(this.lastPoint) } })
+    }.width('100%').padding({ left: 4, right: 4 })
   }
 
-  // ============================================================
-  // 八、模块四：最近记录列表（标题 + 三态 + 记录行）
-  // ============================================================
-  @Builder
-  RecordList() {
-    Column({ space: 8 }) {
-      Text('最近记录')
-        .fontSize(15)
-        .fontWeight(500)
-        .fontColor('#EDF0F3')
-        .fontFamily(RunStyle.SERIF)            // 区块标题用衬线，和数字一族的气质
-        .width('100%')
-        .margin({ top: 4 })
+  // ===== 十一、底部数据面板 =====
+  @Builder BottomPanel() {
+    Column() {
+      Row().width(36).height(4).borderRadius(2)
+        .backgroundColor('rgba(255,255,255,0.25)').margin({ bottom: 14 })
+      Row() {
+        Column({ space: 4 }) {
+          Text(this.distDisplay).fontSize(34).fontWeight(500)
+            .fontColor('#FFFFFF').fontFamily(RunStyle.SERIF)
+          Text('总距离').fontSize(12).fontColor('#9A9AA5')
+        }.layoutWeight(1)
+        Column({ space: 4 }) {
+          Text(this.timeDisplay).fontSize(30).fontWeight(500)
+            .fontColor('#FFFFFF').fontFamily('monospace')
+          Text('总时长').fontSize(12).fontColor('#9A9AA5')
+        }.layoutWeight(1)
+        Column({ space: 4 }) {
+          Text(this.paceDisplay).fontSize(30).fontWeight(500)
+            .fontColor(this.isPaceValid ? '#FFFFFF' : '#E05C3E').fontFamily(RunStyle.SERIF)
+          Text('实时配速').fontSize(12).fontColor('#9A9AA5')
+        }.layoutWeight(1)
+      }.width('100%')
+      Row({ space: 16 }) {
+        if (this.phase === 'ready') {
+          Button('开始跑步').width('100%').height(46).borderRadius(23)
+            .backgroundColor('#E05C3E').fontColor('#FFFFFF').fontSize(15).fontWeight(500)
+            .onClick(() => { this.startRun() })
+        } else if (this.phase === 'running') {
+          Button('暂停').layoutWeight(1).height(46).borderRadius(23)
+            .backgroundColor('rgba(255,255,255,0.14)').fontColor('#FFFFFF').fontSize(15)
+            .onClick(() => { this.pauseRun() })
+          Button('结束').layoutWeight(1).height(46).borderRadius(23)
+            .backgroundColor('#E05C3E').fontColor('#FFFFFF').fontSize(15)
+            .onClick(() => { this.finishRun() })
+        } else if (this.phase === 'paused') {
+          Button('继续').layoutWeight(1).height(46).borderRadius(23)
+            .backgroundColor('#4A90F5').fontColor('#FFFFFF').fontSize(15)
+            .onClick(() => { this.resumeRun() })
+          Button('结束').layoutWeight(1).height(46).borderRadius(23)
+            .backgroundColor('#E05C3E').fontColor('#FFFFFF').fontSize(15)
+            .onClick(() => { this.finishRun() })
+        } else {
+          Button('再来一次').width('100%').height(46).borderRadius(23)
+            .backgroundColor('#E05C3E').fontColor('#FFFFFF').fontSize(15).fontWeight(500)
+            .onClick(() => { this.resetRun() })
+        }
+      }.width('100%').margin({ top: 16 })
+    }
+    .width('100%').padding({ left: 24, right: 24, top: 14, bottom: 28 })
+    .borderRadius({ topLeft: 24, topRight: 24 })
+    .backgroundColor('#2B2B31')
+  }
 
-      if (this.listState === 'loading') {      // 态 1：骨架屏（3 条灰块）
-        ForEach([1, 2, 3], (item: number) => {
-          Row()
-            .width('100%').height(48)
-            .borderRadius(12)
-            .backgroundColor('rgba(255,255,255,0.06)')
-        }, (item: number) => item.toString())
-      } else if (this.listState === 'empty') { // 态 2：空态一行灰字
+  // ===== 十二、运动实况浮层 =====
+  @Builder RecordsSheet() {
+    if (this.showRecords) {
+      Column({ space: 10 }) {
         Row() {
-          Text('还没有跑步记录，今天跑第一段吧')
-            .fontSize(12)
-            .fontColor('#9AA6AF')
+          Text('运动实况').fontSize(15).fontWeight(500).fontColor('#2B2B31')
+          Blank()
+          Text('✕').fontSize(16).fontColor('#9A9AA5').onClick(() => { this.showRecords = false })
+        }.width('100%')
+        if (this.records.length === 0) {
+          Text('还没有记录，开始跑步吧').fontSize(13).fontColor('#9A9AA5')
+            .width('100%').textAlign(TextAlign.Center).padding({ top: 20, bottom: 20 })
+        } else {
+          ForEach(this.records, (r: RunRecord) => {
+            Row() {
+              Text(r.runDate).fontSize(12).fontColor('#5A5A66')
+              Blank()
+              Text(r.distanceKm.toFixed(2) + ' km').fontSize(13).fontWeight(500).fontColor('#2B2B31')
+              Text(r.isValid ? '有效' : '越界').fontSize(11)
+                .fontColor(r.isValid ? '#4A90F5' : '#E05C3E').margin({ left: 10 })
+            }.width('100%').height(34)
+          }, (r: RunRecord) => r.runDate + r.durationSec)
         }
-        .width('100%').height(48)
-        .borderRadius(12)
-        .justifyContent(FlexAlign.Center)
-        .backgroundColor('rgba(255,255,255,0.08)')
-        .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR, { colorMode: ThemeColorMode.DARK })
-      } else if (this.listState === 'error') { // 态 3：错误 + 重试
-        Column({ space: 8 }) {
-          Text('记录加载失败')
-            .fontSize(12)
-            .fontColor('#F0B4A3')
-          Text('重试')
-            .fontSize(12)
-            .fontColor('#95DDC0')
-            .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-            .borderRadius(13)
-            .backgroundColor('rgba(46,125,91,0.24)')
-            .onClick(() => {
-              this.listState = 'done'          // 演示：点重试回到有数据状态
-            })
-        }
-        .width('100%')
-        .padding({ top: 12, bottom: 12 })
-        .borderRadius(12)
-        .backgroundColor('rgba(255,255,255,0.08)')
-      } else {                                 // 态 4：正常数据（最多显 5 条）
-        ForEach(this.records.slice(0, 5), (r: RunRecord) => {
-          this.RecordRow(r)
-        }, (r: RunRecord) => r.runDate)
       }
+      .width('calc(100% - 40vp)').padding(16).borderRadius(18)
+      .backgroundColor('#FFFFFF')
+      .shadow({ radius: 16, color: 'rgba(0,0,0,0.15)', offsetY: 4 })
+      .position({ x: 20, y: 160 })
     }
-    .width('100%')
   }
 
-  // 单条记录行（左状态条 + 数据 + 右状态文字）
-  @Builder
-  RecordRow(r: RunRecord) {
-    Row({ space: 10 }) {
-      Row()                                    // 左侧 3px 状态条：颜色第一重编码
-        .width(3).height(26)
-        .borderRadius(1.5)
-        .backgroundColor(r.isValid ? '#3FAE82' : '#8B6236')
-
-      Column({ space: 2 }) {
-        Text(r.runDate)                        // 日期
-          .fontSize(12)
-          .fontColor('#B9C8D4')
-        Text(`${r.distanceKm.toFixed(2)} km · 用时 ${this.formatPace(r.durationSec)}`)
-        // 里程衬线 + 用时衬线金：记录里的数字也是"成绩"
-          .fontSize(13)
-          .fontWeight(500)
-          .fontColor('#EDF0F3')
-          .fontFamily(RunStyle.SERIF)
-      }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-
-      Text(r.isValid ? '有效' : '配速越界')      // 右侧状态文字：第二重编码（色盲也能判）
-        .fontSize(10)
-        .fontColor(r.isValid ? '#3FAE82' : '#8B6236')
-    }
-    .width('100%')
-    .height(48)
-    .padding({ left: 12, right: 12 })
-    .borderRadius(12)
-    .backgroundColor(r.isValid ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.09)')
-    .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR, { colorMode: ThemeColorMode.DARK })
-    .alignItems(VerticalAlign.Center)
-  }
-
-  // ============================================================
-  // 九、模块五：底部提示条（全页最弱层级，收底不断崖）
-  // ============================================================
-  @Builder
-  HintBar() {
-    Row({ space: 10 }) {
-      Image($r('app.media.img_1'))       // 34×34 小缩略图（与底图同族）
-        .width(34).height(34)
-        .borderRadius(8)
-        .objectFit(ImageFit.Cover)
-      Text('连续打卡第 3 天，明天就能解锁徽章')
-        .fontSize(10.5)
-        .fontColor('#B9C8D4')
-        .layoutWeight(1)
-    }
-    .width('100%')
-    .padding({ left: 12, right: 12, top: 9, bottom: 9 })
-    .borderRadius(12)
-    .backgroundColor('rgba(255,255,255,0.10)')
-    .backgroundBlurStyle(BlurStyle.COMPONENT_REGULAR, { colorMode: ThemeColorMode.DARK })
-    .alignItems(VerticalAlign.Center)
-  }
-  // ============================================================
-  // 十、页面整体：底图 → 蒙版 → 内容列
-  // ============================================================
+  // ===== 十三、页面整体 =====
   build() {
-    Stack({ alignContent: Alignment.TopStart }) {
-      // 第 1 层（最底）：操场底图。觉得太亮就换 app.media.campus_dusk
-      Image($r('app.media.img_1'))
-        .objectFit(ImageFit.Cover)
-        .width('100%').height('100%')
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-
-      Column()                                 // 第 2 层：蒙版，压照片保文字对比度
-        .width('100%').height('100%')
-        .backgroundColor('rgba(10,22,35,0.55)')
-
-      Column({ space: 12 }) {                  // 第 3 层：内容列
-        Row({ space: 10 }) {                   // 顶栏：返回 + 标题
-          Text('‹')                            // 返回箭头（占位，接好路由后绑 router.back()）
-            .fontSize(22)
-            .fontColor('#EDF0F3')
-          Text('阳光跑')
-            .fontSize(17)
-            .fontWeight(500)
-            .fontColor('#EDF0F3')
-            .fontFamily(RunStyle.SERIF)
-            .letterSpacing(1)
-        }
-        .width('100%')
-        .height(32)
-        .alignItems(VerticalAlign.Center)
-
-        this.TimerCard()                       // 模块一：玻璃计时牌（含三胶囊）
-        this.TargetCard()                      // 模块二：目标玻璃卡
-        this.FinishButton()                    // 模块三：结束打卡按钮
-        this.RecordList()                      // 模块四：最近记录列表
-        this.HintBar()                         // 模块五：底部提示条
+    Stack() {
+      // 1) 地图层
+      if (this.demoMode) {
+        Image($r('app.media.img_1')).width('100%').height('100%').objectFit(ImageFit.Cover)
+      } else {
+        MapViewComponent().width('100%').height('100%')
       }
-      .width('100%').height('100%')
-      .padding({ left: 16, right: 16, top: 20 })
+
+      // 2) 悬浮覆盖层（★顶部 padding = 状态栏高度，解决文字重合）
+      Column() {
+        Column() {
+          this.TopBar()
+        }.width('100%').padding({ left: 16, right: 16 }).margin({ top: 6 })
+
+        Stack() {
+        }.width('100%').layoutWeight(1).hitTestBehavior(HitTestMode.Transparent)
+
+        this.FloatingControls()
+        this.BottomPanel()
+      }.width('100%').height('100%')
+      .padding({ top: this.topPad })              // ★关键：避开状态栏
+      .hitTestBehavior(HitTestMode.Transparent)
+
+      // 3) 运动实况浮层
+      this.RecordsSheet()
+
+      // 4) 模式切换小按钮
+      Text(this.demoMode ? '演示' : '真机').fontSize(10).fontColor('#5A5A66')
+        .padding({ left: 8, right: 8, top: 3, bottom: 3 }).borderRadius(8)
+        .backgroundColor('rgba(255,255,255,0.85)')
+        .position({ x: 16, y: 52 + this.topPad })  // ★也跟着状态栏下移
+        .onClick(() => { this.demoMode = !this.demoMode; this.resetRun() })
     }
     .width('100%').height('100%')
-    .backgroundColor(RunStyle.INK)             // 墨夜蓝兜底
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+    .backgroundColor('#F5F3ED')
   }
 }
-

@@ -1,8 +1,11 @@
-import { HMRouterMgr } from '@hadss/hmrouter';
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter';
 import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibestservices/ibest-ui"
 import { Font } from '@kit.ArkUI'
 import lottie, { AnimationItem } from '@ohos/lottie';
+import { CoinStore } from '../common/CoinStore';
 
+
+@HMRouter({pageUrl:'coinMainPage'})
 @ComponentV2
 export struct Coin {
   aboutToAppear(): void {
@@ -49,9 +52,9 @@ export struct Coin {
 
 
 
-
-  @Local dataParam:number = 2
-  @Local coinCount:number = 111
+  @Local store: CoinStore = CoinStore.connect()
+  // @Local dataParam:number = 2
+  // @Local coinCount:number = 111
   // @Local coinCount_point:number= Number((this.coinCount/100).toFixed(2))
 
   clickevent(pageurl: string) {
@@ -110,7 +113,7 @@ export struct Coin {
            .padding({top:30})
          Row() {
            IBestRollingText({
-             targetNum:this.coinCount,
+             targetNum:this.store.coinCount,
              fontColor: '#ffffe51f',
              fontSize:50,
              delay:0,
@@ -124,7 +127,7 @@ export struct Coin {
              .fontColor('#fff6f1f1')
            // Text(`≈${(this.coinCount/100).toFixed(2)}`)
            IBestCountTo({
-             end:(this.coinCount/100),
+             end:(this.store.coinCount/100),
              decimals: 2,
              duration:1700,
              fontSize:15,
@@ -174,7 +177,7 @@ export struct Coin {
              .fontSize(18)
              .margin({bottom:5})
            // Text('已经连续打卡3天，再跑4天得限定徽章')
-             Text(`已经连续打卡${this.dataParam}天,再跑${7-this.dataParam}天得限定徽章`)
+             Text(`已经连续打卡${this.store.dataParam}天,再跑${7-this.store.dataParam}天得限定徽章`)
              .fontSize(13)
              .fontColor('#ff565555')
          }
@@ -190,21 +193,22 @@ export struct Coin {
              HMRouterMgr.push({
                navigationId:'mainNavId',
                pageUrl:'DakaPage',
-               param: {
-                 dataParam:this.dataParam,
-                 coinCount:this.coinCount
-               }
-             },
-               {
-                 onResult:((info)=>{
-                   const result:dakaResult = info.result as dakaResult|undefined
-                   if (result) {
-                     this.dataParam = result.dataParam
-                     this.coinCount = result.coinCount
-                   }
-                 })
-
-               }
+               // param: {
+               //   dataParam:this.store.dataParam,
+               //   coinCount:this.store.coinCount
+               // }
+             }
+             // ,
+             //   {
+             //     onResult:((info)=>{
+             //       const result:dakaResult = info.result as dakaResult|undefined
+             //       if (result) {
+             //         this.store.dataParam = result.dataParam
+             //         this.store.coinCount = result.coinCount
+             //       }
+             //     })
+             //
+             //   }
 
              )
            }
@@ -301,9 +305,9 @@ export struct Coin {
   }
 }
 
-
-
-interface dakaResult{
-  dataParam:number,
-  coinCount:number
-}
+//
+//
+// interface dakaResult{
+//   dataParam:number,
+//   coinCount:number
+// }
