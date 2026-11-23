@@ -3,7 +3,6 @@
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
         "targetSdkVersion": "6.1.1(24)",
         "compatibleSdkVersion": "6.1.1(24)",
         "runtimeOS": "HarmonyOS",
@@ -21,21 +20,6 @@
       },
       {
         "name": "release"
-      }
-    ],
-    "signingConfigs": [
-      {
-        "name": "default",
-        "type": "HarmonyOS",
-        "material": {
-          "storeFile": "D:/HarmonyCode/Pdb/sign/pdb_debug.p12",
-          "storePassword": "0000001B28F7D889949AC6502047A1CBDD63198335AAEEB7EBE12436B56F83FB0B31FE598F48A6E10EC898",
-          "keyAlias": "pdbdebug",
-          "keyPassword": "0000001BD07110B057EDB09FB30A18D9B04DA5221BEBB01C211A3ADFA4CB620E3D21199117E1B6332001C0",
-          "signAlg": "SHA256withECDSA",
-          "profile": "D:/HarmonyCode/Pdb/sign/pdb_debugDebug.p7b",
-          "certpath": "D:/HarmonyCode/Pdb/sign/pdb_debug11.22.cer"
-        }
       }
     ],
     "capabilities": [

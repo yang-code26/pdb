@@ -2,6 +2,7 @@ import { promptAction, KeyboardAvoidMode, window } from '@kit.ArkUI'
 import { common } from '@kit.AbilityKit'
 import { http } from '@kit.NetworkKit'
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
+import { PreferencesUtil } from '@pura/harmony-utils'
 
 const BASE_URL = 'http://10.0.2.2:8888'
 
@@ -20,6 +21,8 @@ interface CommentListRouteParam { postId: string }
 interface ProfileRouteParam { authorId: string; authorName: string }
 interface TopicRouteParam { topic: string }
 interface ApiResponse<T> { code: number; msg: string; data: T }
+// 后端点赞/收藏接口返回 data: { active, count }
+interface InteractionResult { active: boolean; count: number }
 interface PostVO {
   id: number
   studentId: number
@@ -123,7 +126,17 @@ interface CommentDTO {
 }
 
 const EMPTY_PARAMS: Record<string, string> = {}
-const JSON_HEADER: Record<string, string> = { 'Content-Type': 'application/json' }
+
+// 后端互动状态：{ code, msg, data: { liked, favorited, likeCount, favoriteCount } }
+interface InteractionVO {
+  liked: boolean
+  favorited: boolean
+  likeCount: number
+  favoriteCount: number
+}
+// 互动请求体（ArkTS 对象字面量需显式类型）
+interface LikeBody { postId: string; liked: boolean }
+interface FavoriteBody { postId: string; favorited: boolean }
 
 export interface DetailBackData {
   postId: string
@@ -148,8 +161,11 @@ class ApiClient {
   static async get<T>(path: string, params: Record<string, string> = EMPTY_PARAMS): Promise<T> {
     const client = http.createHttp()
     try {
+      const token: string = PreferencesUtil.getSync('token', '') as string
+      const header: Record<string, string> = { 'Content-Type': 'application/json', 'authorization': token }
       const response = await client.request(BASE_URL + path + ApiClient.buildQuery(params), {
         method: http.RequestMethod.GET,
+        header: header,
         expectDataType: http.HttpDataType.STRING,
         connectTimeout: 10000,
         readTimeout: 10000
@@ -163,9 +179,11 @@ class ApiClient {
   static async post<T>(path: string, body: object): Promise<T> {
     const client = http.createHttp()
     try {
+      const token: string = PreferencesUtil.getSync('token', '') as string
+      const header: Record<string, string> = { 'Content-Type': 'application/json', 'authorization': token }
       const response = await client.request(BASE_URL + path, {
         method: http.RequestMethod.POST,
-        header: JSON_HEADER,
+        header: header,
         extraData: body,
         expectDataType: http.HttpDataType.STRING,
         connectTimeout: 10000,
@@ -197,12 +215,32 @@ class PostRepository {
     return res.data.map((vo: CommentVO): CommentDTO => mapCommentVO(vo))
   }
 
-  static async setLike(postId: string, liked: boolean): Promise<void> {
-    // 后端提供 POST /post/like 后在此调用
+  static async setLike(postId: string, liked: boolean): Promise<InteractionResult> {
+    const body: LikeBody = { postId: postId, liked: liked }
+    const res = await ApiClient.post<ApiResponse<InteractionResult>>('/post/like', body)
+    if (res.code !== 0 || !res.data) {
+      throw new Error(res.msg || '点赞失败')
+    }
+    return res.data
   }
 
-  static async setFavorite(postId: string, favorited: boolean): Promise<void> {
-    // 后端提供 POST /post/favorite 后在此调用
+  static async setFavorite(postId: string, favorited: boolean): Promise<InteractionResult> {
+    const body: FavoriteBody = { postId: postId, favorited: favorited }
+    const res = await ApiClient.post<ApiResponse<InteractionResult>>('/post/favorite', body)
+    if (res.code !== 0 || !res.data) {
+      throw new Error(res.msg || '收藏失败')
+    }
+    return res.data
+  }
+
+  // 进详情页时读取当前用户的点赞/收藏状态与计数
+  static async fetchInteraction(postId: string): Promise<InteractionVO> {
+    const params: Record<string, string> = { 'postId': postId }
+    const res = await ApiClient.get<ApiResponse<InteractionVO>>('/post/interaction', params)
+    if (res.code !== 0 || !res.data) {
+      throw new Error(res.msg || '获取互动状态失败')
+    }
+    return res.data
   }
 
   static async addComment(postId: string, content: string): Promise<CommentDTO> {
@@ -300,7 +338,28 @@ export struct DetailsPage {
     try {
       const post = await PostRepository.fetchPost(this.getPostId())
       const comments = await PostRepository.fetchComments(this.getPostId())
-      this.post = post
+      // 读取当前用户的点赞/收藏状态并回显（失败则保留帖子接口返回的默认计数）
+      try {
+        const interaction = await PostRepository.fetchInteraction(this.getPostId())
+        const merged: PostDTO = {
+          id: post.id,
+          authorId: post.authorId,
+          authorName: post.authorName,
+          avatarText: post.avatarText,
+          grade: post.grade,
+          content: post.content,
+          images: post.images,
+          topic: post.topic,
+          likeCount: interaction.likeCount,
+          commentCount: post.commentCount,
+          favoriteCount: interaction.favoriteCount,
+          isLiked: interaction.liked,
+          isFavorited: interaction.favorited
+        }
+        this.post = merged
+      } catch (e) {
+        this.post = post
+      }
       this.comments = comments
     } catch (err) {
       this.errorMsg = '加载失败，请检查后端服务是否启动'
@@ -315,7 +374,8 @@ export struct DetailsPage {
       return
     }
     const nextLiked = !oldPost.isLiked
-    const updated: PostDTO = {
+    // 乐观更新：先切 UI，反应即时
+    const optimistic: PostDTO = {
       id: oldPost.id,
       authorId: oldPost.authorId,
       authorName: oldPost.authorName,
@@ -330,12 +390,30 @@ export struct DetailsPage {
       isLiked: nextLiked,
       isFavorited: oldPost.isFavorited
     }
-    this.post = updated
+    this.post = optimistic
     try {
-      await PostRepository.setLike(this.getPostId(), nextLiked)
+      const result = await PostRepository.setLike(this.getPostId(), nextLiked)
+      // 用后端权威计数与状态覆盖，避免多端不一致
+      const confirmed: PostDTO = {
+        id: optimistic.id,
+        authorId: optimistic.authorId,
+        authorName: optimistic.authorName,
+        avatarText: optimistic.avatarText,
+        grade: optimistic.grade,
+        content: optimistic.content,
+        images: optimistic.images,
+        topic: optimistic.topic,
+        likeCount: result.count,
+        commentCount: optimistic.commentCount,
+        favoriteCount: optimistic.favoriteCount,
+        isLiked: result.active,
+        isFavorited: optimistic.isFavorited
+      }
+      this.post = confirmed
+      promptAction.showToast({ message: result.active ? '点赞成功' : '已取消点赞' })
     } catch (err) {
       this.post = oldPost
-      promptAction.showToast({ message: '点赞失败，已恢复' })
+      promptAction.showToast({ message: '点赞失败，请重试' })
     }
   }
 
@@ -345,7 +423,7 @@ export struct DetailsPage {
       return
     }
     const nextFav = !oldPost.isFavorited
-    const updated: PostDTO = {
+    const optimistic: PostDTO = {
       id: oldPost.id,
       authorId: oldPost.authorId,
       authorName: oldPost.authorName,
@@ -360,12 +438,29 @@ export struct DetailsPage {
       isLiked: oldPost.isLiked,
       isFavorited: nextFav
     }
-    this.post = updated
+    this.post = optimistic
     try {
-      await PostRepository.setFavorite(this.getPostId(), nextFav)
+      const result = await PostRepository.setFavorite(this.getPostId(), nextFav)
+      const confirmed: PostDTO = {
+        id: optimistic.id,
+        authorId: optimistic.authorId,
+        authorName: optimistic.authorName,
+        avatarText: optimistic.avatarText,
+        grade: optimistic.grade,
+        content: optimistic.content,
+        images: optimistic.images,
+        topic: optimistic.topic,
+        likeCount: optimistic.likeCount,
+        commentCount: optimistic.commentCount,
+        favoriteCount: result.count,
+        isLiked: optimistic.isLiked,
+        isFavorited: result.active
+      }
+      this.post = confirmed
+      promptAction.showToast({ message: result.active ? '收藏成功' : '已取消收藏' })
     } catch (err) {
       this.post = oldPost
-      promptAction.showToast({ message: '收藏失败，已恢复' })
+      promptAction.showToast({ message: '收藏失败，请重试' })
     }
   }
 
@@ -611,10 +706,21 @@ export struct DetailsPage {
       Row({ space: 12 }) {
         this.ActionIcon('↗', '分享', '#666666', () => this.goShare())
         this.ActionIcon('▤', '评论', '#666666', () => this.focusCommentInput())
-        this.ActionIcon(this.post?.isFavorited ? '★' : '☆', '收藏',
-          this.post?.isFavorited ? '#F5A623' : '#666666', () => this.toggleFavorite())
-        this.ActionIcon(this.post?.isLiked ? '♥' : '♡', '点赞',
-          this.post?.isLiked ? '#E8604C' : '#666666', () => this.toggleLike())
+
+        // 收藏/点赞：直接内联读 @Local 状态，避免 @Builder 按值传参不刷新
+        Column({ space: 2 }) {
+          Text(this.post?.isFavorited ? '★' : '☆')
+            .fontSize(19).fontColor(this.post?.isFavorited ? '#F5A623' : '#666666')
+          Text('收藏').fontSize(10).fontColor('#888888')
+        }
+        .onClick(() => this.toggleFavorite())
+
+        Column({ space: 2 }) {
+          Text(this.post?.isLiked ? '♥' : '♡')
+            .fontSize(19).fontColor(this.post?.isLiked ? '#E8604C' : '#666666')
+          Text('点赞').fontSize(10).fontColor('#888888')
+        }
+        .onClick(() => this.toggleLike())
       }
     }
     .width('100%')
