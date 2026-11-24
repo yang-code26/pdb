@@ -1,4 +1,5 @@
 import { HMRouter, HMRouterMgr } from "@hadss/hmrouter"
+import { MineApi } from '../api/MineApi'
 
 interface MineSonInfo {
   icon: Resource,
@@ -59,11 +60,32 @@ export struct Mine {
   ]
 
   @Local currentPosts: MinePostInfo[] = []
+  @Local currentId: string = ''
+  @Local currentName: string = '跑友'
   // 状态栏高度（vp），写死一个经验值；收起后的顶栏靠它避开状态栏，否则昵称会和时间重叠
   private readonly safeTop: number = 25
 
   aboutToAppear(): void {
     this.currentPosts = this.posts
+    // 昵称和 id 都调接口取真实数据（token 是随机串，不能当 id 显示）
+    this.loadProfile()
+  }
+
+  async loadProfile(): Promise<void> {
+    try {
+      const result = await MineApi.getProfile()
+      if (result.code === 200 && result.data) {
+        if (result.data.nickName !== undefined && result.data.nickName.length > 0) {
+          this.currentName = result.data.nickName
+        }
+        // id 用接口返回的用户 id 显示（不再是 token）
+        if (result.data.id > 0) {
+          this.currentId = String(result.data.id)
+        }
+      }
+    } catch (err) {
+      console.error('[Mine] 加载昵称失败，保留默认值：' + JSON.stringify(err))
+    }
   }
 
   private folded(): number {
@@ -286,22 +308,6 @@ export struct Mine {
             }
             .width('100%')
 
-            Row({ space: 5 }) {
-              Image($r('app.media.ic_add_24_muted'))
-                .width(16)
-                .height(16)
-                .fillColor('#8A98AC')
-              Text('发布新帖子')
-                .fontSize(12)
-                .fontColor('#8A98AC')
-            }
-            .width('100%')
-            .height(46)
-            .justifyContent(FlexAlign.Center)
-            .backgroundColor('#FAFBFD')
-            .border({ width: 1, color: '#C9D4E2', style: BorderStyle.Dashed })
-            .borderRadius(12)
-            .margin({ top: 10 })
 
             Row({ space: 15 }) {
               Button('设置')
@@ -358,27 +364,17 @@ export struct Mine {
             .borderRadius(this.mix(33, 17))
             .border({ width: this.mix(3, 1), color: Color.White })
           Column() {
-            Text('苏小跑')
+            Text(this.currentName)
               .fontSize(this.mix(20, 15))
               .fontWeight(FontWeight.Bold)
               .fontColor('#1B3357')
-            Text('2025 级 · 计算机学院 · ID 2025001234')
+            Text('ID ' + this.currentId)
               .fontSize(this.mix(12, 10))
               .fontColor('#3E5678')
               .margin({ top: this.mix(5, 1) })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
-          Image($r('app.media.ic_edit_24'))
-            .width(this.mix(20, 16))
-            .height(this.mix(20, 16))
-            .margin({ right: 5 })
-            .onClick(() => {
-              HMRouterMgr.push({
-                navigationId: 'mainNavId',
-                pageUrl: 'MineEditPage'
-              })
-            })
         }
         .width('100%')
         .height(this.mix(215, 50 + this.safeTop))

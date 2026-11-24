@@ -115,8 +115,8 @@ export struct LoginPage {
                 promptAction.showToast({message:'请输入手机号和密码'})
                 return
               }
-              if(this.passWord.length<6){
-                promptAction.showToast({message:'密码至少六位'})
+              if(this.passWord.length<8 || this.passWord.length>16){
+                promptAction.showToast({message:'密码为8-16位'})
                 return
               }
               if(!this.agreed){
