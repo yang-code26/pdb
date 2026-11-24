@@ -1,41 +1,104 @@
 import { PersistenceV2 } from '@kit.ArkUI'; // 持久化 API
+import * as CoinApi from '../api/CoinApi';
+import { CoinBalance, CoinLog, CoinTask, PrizeView, EMPTY_BALANCE } from '../model/CoinModel';
 
+/**
+ * 闪金币全局状态。
+ * 唯一权威数据源是后端 agl_coin_log / agl_task_record（findBalance 一次回包）。
+ * PersistenceV2 仅作缓存与离线兜底：先进页面显示缓存，随后被服务端结果覆盖。
+ */
 @ObservedV2
 export class CoinStore {
-  @Trace coinCount: number = 111; // 金币余额
-  @Trace dataParam: number = 2; // 连续打卡天数
-  @Trace leftTimes: number = 1; // 九宫格今日剩余次数
-  @Trace lastDate: string = ''; // 九宫格上次重置日期
-  @Trace lastCheckDate: string = ''; // ★★新增：上次打卡日期，判定每日一次 + 连续性
-  @Trace checkedToday: boolean = false; // ★★新增：今天是否已打卡，驱动按钮状态
+  @Trace coinCount: number = 111; // 金币余额（= 后端 SUM(amount)）
+  @Trace dataParam: number = 2; // 连续打卡天数（后端计算）
+  @Trace leftTimes: number = 1; // 今日寻宝剩余次数
+  @Trace currency: string = '1.11'; // 换算元 = coinCount/100
+  @Trace lastDate: string = ''; // 本地缓存日期
+  @Trace lastCheckDate: string = ''; // 上次打卡日期
+  @Trace checkedToday: boolean = false; // 今天是否已打卡，驱动按钮状态
+  @Trace recentLogs: CoinLog[] = []; // 最近流水
+  @Trace tasks: CoinTask[] = []; // 任务列表
+  @Trace loadFailed: boolean = false; // 最近一次拉取是否失败
 
-  deduct(n: number): boolean { // 扣币
+  /** 从后端拉取首屏数据，成功后覆盖本地字段（页面绑定字段不变） */
+  async loadFromServer(): Promise<void> {
+    const resp = await CoinApi.findBalance();
+    if (resp.code === 0 && resp.data !== undefined) {
+      this.applyBalance(resp.data);
+      this.loadFailed = false;
+    } else {
+      this.loadFailed = true;
+    }
+    const taskResp = await CoinApi.findTasks();
+    if (taskResp.code === 0 && taskResp.data !== undefined) {
+      this.tasks = taskResp.data.list;
+    }
+  }
+
+  /** 服务端余额块写入本地状态 */
+  private applyBalance(data: CoinBalance): void {
+    this.coinCount = data.coinCount;
+    this.currency = data.yuan;
+    this.dataParam = data.dataParam;
+    this.leftTimes = data.leftTimes;
+    this.checkedToday = data.checkedToday;
+    this.recentLogs = data.recentLogs;
+  }
+
+  /** 拉取失败时的安全兜底 */
+  resetToEmpty(): void {
+    this.applyBalance(EMPTY_BALANCE);
+  }
+
+  deduct(n: number): boolean { // 本地扣币（保留兼容；真实扣减由后端事务完成）
     if (this.coinCount < n) return false;
     this.coinCount -= n;
     return true;
   }
 
-  checkIn(): boolean { // ★★改造：返回 boolean 表示是否真的打上了
-    if (this.checkedToday && this.lastCheckDate === this.todayKey()) return false; // 今天打过了，直接拒绝
-    const today: string = this.todayKey(); // 今天日期
-    if (this.lastCheckDate !== '' && this.lastCheckDate === this.yesterdayKey()) {
-      // 上次是昨天 → 连续，天数+1（封顶7）
-      this.dataParam = this.dataParam >= 7 ? 7 : this.dataParam + 1;
-    } else {
-      // 上次为空(首次) 或 不是昨天(断签) → 从第1天重新开始
-      this.dataParam = 1;
-    }
-    this.coinCount += 10; // 打卡奖励 10 金币
-    this.lastCheckDate = today; // 记录本次日期
-    this.checkedToday = true; // 标记今日已打卡
-    return true; // 打卡成功
+  /** 每日签到：请求后端，成功后用服务端返回值回填，失败保持原状 */
+  async checkInRemote(): Promise<boolean> {
+    const resp = await CoinApi.checkIn();
+    if (resp.code !== 0) return false;
+    this.coinCount = resp.data.coinCount;
+    this.currency = (resp.data.coinCount / 100).toFixed(2);
+    this.dataParam = resp.data.dataParam;
+    this.checkedToday = true;
+    this.lastCheckDate = this.todayKey();
+    return true;
   }
 
-  drawCost(): boolean { // 九宫格扣费
+  /** 保留旧方法签名：本地签到（不再从 UI 调用，仅兼容历史引用） */
+  checkIn(): boolean {
+    if (this.checkedToday) return false;
+    this.coinCount += 10;
+    this.currency = (this.coinCount / 100).toFixed(2);
+    this.dataParam = this.dataParam >= 7 ? 7 : this.dataParam + 1;
+    this.lastCheckDate = this.todayKey();
+    this.checkedToday = true;
+    return true;
+  }
+
+  drawCost(): boolean { // 本地扣费（保留兼容；寻宝走 lotteryRemote）
     if (this.leftTimes <= 0) return false;
     if (!this.deduct(50)) return false;
     this.leftTimes -= 1;
     return true;
+  }
+
+  /** 每日寻宝：服务端裁决奖品，成功回填余额与次数 */
+  async lotteryRemote(): Promise<PrizeView | null> {
+    const resp = await CoinApi.lottery();
+    if (resp.code !== 0) return null;
+    this.coinCount = resp.data.coinCount;
+    this.currency = (resp.data.coinCount / 100).toFixed(2);
+    this.leftTimes = resp.data.leftTimes;
+    return {
+      name: resp.data.prize.name,
+      amount: resp.data.prize.amount,
+      type: resp.data.prize.type,
+      winIndex: resp.data.prize.winIndex
+    };
   }
 
   private todayKey(): string { // 今天日期 YYYY-MM-DD
@@ -45,21 +108,20 @@ export class CoinStore {
     return `${d.getFullYear()}-${m}-${day}`;
   }
 
-  private yesterdayKey(): string { // ★★新增：昨天日期 YYYY-MM-DD
-    const d: Date = new Date(); // 当前时间
-    d.setDate(d.getDate() - 1); // 往前推一天（自动处理跨月跨年）
+  private yesterdayKey(): string {
+    const d: Date = new Date();
+    d.setDate(d.getDate() - 1);
     const m: string = `${d.getMonth() + 1}`.padStart(2, '0');
     const day: string = `${d.getDate()}`.padStart(2, '0');
     return `${d.getFullYear()}-${m}-${day}`;
   }
 
-  ensureToday(): void { // 跨天检查
+  ensureToday(): void { // 跨天只重置本地按钮态，天数与余额以服务端为准
     const today: string = this.todayKey();
-    if (this.lastDate !== today) { // 跨天了
-      this.leftTimes = 1; // 恢复抽奖次数
+    if (this.lastDate !== today) {
+      this.leftTimes = 1;
       this.lastDate = today;
     }
-    // ★★新增：跨天时重置打卡标记，让按钮恢复可点（天数连续性由 checkIn 判定，这里只管按钮状态）
     if (this.lastCheckDate !== today) {
       this.checkedToday = false;
     }
@@ -67,7 +129,7 @@ export class CoinStore {
 
   static connect(): CoinStore {
     const store: CoinStore = PersistenceV2.connect(CoinStore, 'coinStore', () => new CoinStore())!;
-    store.ensureToday(); // 连接时做跨天检查
+    store.ensureToday();
     return store;
   }
 }

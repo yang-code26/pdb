@@ -4,7 +4,7 @@ import { ResponseVO } from "./ResponseVO"
 
 class AxiosUtil {
   baseUrl: string = 'http://10.0.2.2:8888'
-  // baseUrl: string = 'http://10.138.135.150:8888'   // 原来是 http://10.0.2.2:8888
+  // baseUrl: string = 'http://10.160.132.150:8888'   // 真机改回这个
 
   instance: AxiosInstance = axios.create({
     // 请求的服务器 URL

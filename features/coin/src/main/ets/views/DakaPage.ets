@@ -17,6 +17,11 @@ export struct DakaPage {
   // @Local dakaParams:dakaObj = {dataParam:0,coinCount:0}
   @Local store: CoinStore = CoinStore.connect()
 
+  aboutToAppear(): void {
+    // 进入页面先同步服务端最新天数/余额/今日状态
+    this.store.loadFromServer()
+  }
+
 
 
 
@@ -134,10 +139,15 @@ export struct DakaPage {
          text: this.store.checkedToday ? '今日已打卡' : '打卡 +10金币', // ★★改：顶部返回栏看天数，这里按钮文案按状态变
          type:'success',
          color: this.store.checkedToday ? '#C9C1D6' : '#7C3AED', // ★★新增：已打卡置灰
-         onBtnClick:()=>{
-           if (this.store.checkedToday) return;
-           this.store.checkIn(); // ★★改：只加金币和天数，不再 pop 返回
-         }
+         onBtnClick: async (): Promise<void> => {
+          if (this.store.checkedToday) return;
+          // 打卡改由后端事务记账，成功后回填余额与连续天数
+          const ok: boolean = await this.store.checkInRemote();
+          if (!ok) {
+            // 失败时刷新一次，避免本地按钮态与服务端不一致
+            this.store.loadFromServer();
+          }
+        }
        })
      }
      .borderRadius(20)

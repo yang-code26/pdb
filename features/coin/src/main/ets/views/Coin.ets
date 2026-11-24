@@ -3,6 +3,7 @@ import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibes
 import { Font } from '@kit.ArkUI'
 import lottie, { AnimationItem } from '@ohos/lottie';
 import { CoinStore } from '../common/CoinStore';
+import { CoinTask } from '../model/CoinModel';
 
 
 @HMRouter({pageUrl:'coinMainPage'})
@@ -15,6 +16,8 @@ export struct Coin {
       familyName: 'WenKai',
       familySrc: $rawfile('font/LXGWWenKaiLite-Regular.ttf')
     })
+    // 从后端拉取余额/连续天数/寻宝态/任务列表，覆盖本地缓存
+    this.store.loadFromServer()
   }
 
   // 构建渲染上下文
@@ -58,6 +61,11 @@ export struct Coin {
   // @Local coinCount_point:number= Number((this.coinCount/100).toFixed(2))
 
   clickevent(pageurl: string) {
+    // PostPage 属主导航栈内页面，须带 navigationId，与工程内既有写法一致
+    if (pageurl === 'PostPage' || pageurl === 'Home') {
+      HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: pageurl })
+      return
+    }
     HMRouterMgr.push({
       pageUrl: pageurl,
     })
@@ -274,19 +282,23 @@ export struct Coin {
        })
        .backgroundBlurStyle(BlurStyle.Thin)
 
-       // 活动页面
+       // 活动页面（任务文案与金币数来自后端 agl_task，页面不写死）
        Column() {
-         this.note($r('app.media.ic_photo_24'), '深度浏览3个商品', '+10金币/上限1次', '去完成', 'runPage')
-         IBestDivider({
-           hairline:false,
-           lineWidth:2
-         })
-         this.note($r('app.media.ic_stopwatch_24'), '完成1次有效阳光跑', '+20金币/每日', '去跑步', 'runPage')
-         IBestDivider({
-           hairline:false,
-           lineWidth:2
-         })
-         this.note($r('app.media.ic_comment_24'), '发一天跑步日记', '+8金币/每日', '去发帖', 'runPage')
+         // 任务入口按任务码分流：浏览商品→首页、发日记→发帖页、跑步→跑步页
+         ForEach(this.store.tasks, (task: CoinTask) => {
+           this.note(
+             task.code === 'daily_run' ? $r('app.media.ic_stopwatch_24') :
+             (task.code === 'publish_post' ? $r('app.media.ic_comment_24') : $r('app.media.ic_photo_24')),
+             task.title,
+             task.done ? '今日已完成' : `+${task.reward}金币/每日1次`,
+             task.actionText,
+             task.code === 'browse_goods' ? 'Home' :
+             (task.code === 'publish_post' ? 'PostPage' : 'runPage')
+           )
+           if (task.id !== this.store.tasks[this.store.tasks.length - 1].id) {
+             IBestDivider({ hairline:false, lineWidth:2 })
+           }
+         }, (task: CoinTask) => task.id.toString())
        }
 
        .width('calc(100% - 30vp)')

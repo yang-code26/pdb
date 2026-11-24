@@ -24,7 +24,13 @@ export struct XunbaoPage {
   @Local spinning: boolean = false; // 是否抽奖中
   @Local showResult: boolean = false; // 是否显示结果弹窗
   @Local winIndex: number = -1; // 中奖格下标
+  @Local winPrizeName: string = ''; // 服务端下发的中奖品名（不再前端随机决定）
   private drawTimer: number = -1; // 定时器句柄，普通字段
+
+  aboutToAppear(): void {
+    // 进页面同步服务端今日寻宝次数与余额
+    this.store.loadFromServer()
+  }
 
   aboutToDisappear(): void {
     if (this.animateItem != null) { // ★★ 改动5：只在动画加载过时才销毁
@@ -48,15 +54,24 @@ export struct XunbaoPage {
     this.animateItem = null;
   }
 
-  private draw(): void { // ★★ 改动7：抽奖核心方法
+  private async draw(): Promise<void> { // ★★ 改动7：抽奖核心方法（奖品由后端裁决）
     if (this.spinning || this.store.leftTimes <= 0) return; // 防连点、防没次数
-    if (!this.store.drawCost()) return; // ★★ 扣 50 币 + 减 1 次，全局同步落盘
+    this.spinning = true; // 立即锁住，防止请求期间重复点击
     this.showResult = false; // 关掉上次弹窗
     this.highlight = -1; // 清掉上次高亮
 
-    const target = Math.floor(Math.random() * RING.length); // 随机外圈序号（演示版前端随机）
-    const landOn = RING[target]; // 换算成九宫格真实下标
-    const steps = 4 * RING.length + target; // 跑 4 圈再落到目标格
+    // 先请求后端：扣 50 币 + 服务端抽奖，拿到中奖结果后再播动画
+    const prize = await this.store.lotteryRemote();
+    if (prize === null) { // 网络失败或金币不足/今日已抽：回滚 UI 状态并刷新
+      this.spinning = false;
+      this.store.loadFromServer();
+      return;
+    }
+
+    const landOn = prize.winIndex; // 服务端指定的九宫格下标
+    const target = RING.indexOf(landOn); // 换算成外圈步序
+    const safeTarget = target >= 0 ? target : 0; // 兜底：中间格不会作为落点
+    const steps = 4 * RING.length + safeTarget; // 跑 4 圈再落到目标格
 
     const raw: number[] = []; // 每步权重，决定快慢
     for (let i = 0; i < steps; i++) { // 遍历每一步
@@ -73,7 +88,8 @@ export struct XunbaoPage {
       if (step >= steps) { // 已到目标格
         this.drawTimer = setTimeout(() => { // 停 380ms 再弹窗，制造悬念
           this.spinning = false; // 结束跑马灯
-          if (landOn === 6) this.store.coinCount += 8; // +8金币保底入账
+          // 金币已由后端事务入账；这里只展示结果，不再本地加币
+          this.winPrizeName = prize.name; // 服务端下发的中奖文案
           this.winIndex = landOn; // 记录中奖格
           this.showResult = true; // 弹结果
         }, 380);
@@ -98,7 +114,7 @@ export struct XunbaoPage {
             .width('100%').height(84).borderRadius(13)
             .backgroundColor(this.store.leftTimes <= 0 ? '#C9C1D6' : '#F1745A') // 没次数置灰
             .enabled(!this.spinning && this.store.leftTimes > 0) // 禁止重复点
-            .onClick(() => this.draw())
+            .onClick(() => { this.draw(); })
           } else {
             Column() {
               Text(ODDS[i]).fontSize(9).fontColor('#B7AEC8'); // 概率角标
@@ -154,7 +170,7 @@ export struct XunbaoPage {
           Column() {
             Text(EMOJI[this.winIndex]).fontSize(52)
             Text('CONGRATULATIONS').fontSize(11).fontColor('#C08A2E')
-            Text(PRIZES[this.winIndex]).fontSize(22).fontColor('#5A2E14').fontWeight(FontWeight.Bold)
+            Text(this.winPrizeName).fontSize(22).fontColor('#5A2E14').fontWeight(FontWeight.Bold)
             Button('开心收下').width('80%').height(42).borderRadius(21)
               .backgroundColor('#F1745A').fontColor('#FFFFFF')
               .onClick(() => { this.showResult = false; })

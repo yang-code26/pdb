@@ -1,5 +1,7 @@
 import { HomeStyle } from '../views/shouye_xfy_style'
-import { HomeApi, GoodsVO ,BannerVO} from '../api/HomeApi'
+import { promptAction } from '@kit.ArkUI'
+import { axiosUtil, ResponseVO } from '@pdb/network'
+import { HomeApi, GoodsVO ,BannerVO, TaskRewardVO} from '../api/HomeApi'
 import { MoreDynamic } from './MoreDynamic'
 import { MoreEquipment } from './MoreEquipment'
 import { SunshineRun } from './functional/SunshineRun'
@@ -8,10 +10,10 @@ import { CheckIn } from './functional/CheckIn'
 import { Ranking } from './functional/Ranking'
 import { ShoeHall } from './functional/ShoeHall'
 import { SportCredit } from './functional/SportCredit'
-import { HMRouterMgr } from '@hadss/hmrouter'
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibestservices/ibest-ui"
 // import { DakaPage } from '../../../../../coin/src/main/ets/views/DakaPage'
-
+@HMRouter({pageUrl:'Home'})
 @ComponentV2
 export struct Home {
   pageStack: NavPathStack = new NavPathStack()
@@ -19,6 +21,8 @@ export struct Home {
   @Local bannerList: BannerVO[] = []
   @Local currentBannerIndex: number = 0
   @Local coinCount:number = 111
+  @Local browsedGoodsIds: number[] = []       // 今日已浏览商品 id（去重）
+  private claimingBrowse: boolean = false     // 领奖请求在途，防重复提交
   // @Local newsList: NewsVO[] = []
 
   async loadGoodsList() {
@@ -56,6 +60,33 @@ export struct Home {
   aboutToAppear() {
     this.loadGoodsList()
     this.loadBanner()
+  }
+
+  /**
+   * 点击商品：记录浏览并累计，凑够 3 个不同商品后领取任务金币。
+   * 后端按当天防重，这里也做在途锁，避免连点造成多次请求。
+   */
+  private onGoodsClick(id: number): void {
+    if (this.browsedGoodsIds.indexOf(id) < 0) {
+      this.browsedGoodsIds = [...this.browsedGoodsIds, id]
+    }
+    if (this.browsedGoodsIds.length < 3 || this.claimingBrowse) {
+      promptAction.showToast({ message: `已浏览 ${this.browsedGoodsIds.length}/3 个商品` })
+      return
+    }
+    this.claimingBrowse = true
+    HomeApi.claimBrowseReward().then((res: ResponseVO<TaskRewardVO>) => {
+      this.claimingBrowse = false
+      if (res.code === 200 && res.data.reward > 0) {
+        this.coinCount = res.data.coinCount
+        promptAction.showToast({ message: `浏览任务 +${res.data.reward}金币，余额 ${res.data.coinCount}` })
+      } else {
+        promptAction.showToast({ message: res.msg || '领奖失败，请稍后重试' })
+      }
+    }).catch(() => {
+      this.claimingBrowse = false
+      promptAction.showToast({ message: '领奖失败，请检查网络' })
+    })
   }
 
   getGoodsImage(imageUrl: string): Resource {
@@ -499,8 +530,10 @@ export struct Home {
             .width('100%')
 
             Row({ space: 10 }) {
-              ForEach(this.goodsList.slice(0, 2), (item: GoodsVO) => {
+              // 任务要求浏览 3 个商品，这里展示前 3 个以便点满触发领奖
+              ForEach(this.goodsList.slice(0, 3), (item: GoodsVO) => {
                 this.GoodsV0(
+                  item.id,
                   item.title,
                   '¥' + item.price,
                   item.tag,
@@ -582,6 +615,7 @@ export struct Home {
   // 今日装备
   @Builder
   GoodsV0(
+    id: number,
     name: string,
     price: string,
     tag: string,
@@ -632,6 +666,8 @@ export struct Home {
     .padding(8)
     .backgroundColor(HomeStyle.white)
     .borderRadius(HomeStyle.cardRadius)
+    // 点击商品 = 浏览一次，累计 3 个不同商品领任务金币
+    .onClick(() => { this.onGoodsClick(id) })
   }
 
   // 校园动态卡片
