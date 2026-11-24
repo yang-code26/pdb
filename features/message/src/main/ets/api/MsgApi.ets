@@ -24,6 +24,72 @@ export const PAGE_SIZE: number = 10
 /** 默认学生 id，与 hxy_message 演示数据保持一致 */
 const DEFAULT_STUDENT_ID: number = 1
 
+/** 登录服务在 8888，消息服务在 3000，这里只借它查一次当前学生 id */
+const LOGIN_BASE_URL: string = 'http://10.0.2.2:8888'
+
+interface UserInfoData {
+  id: number
+  xuehao: string
+  phoneNumber: string
+  avatar: string
+  nickName: string
+  college: string
+  status: number
+}
+
+interface UserInfoResp {
+  code: number
+  msg: string
+  data: UserInfoData
+}
+
+/**
+ * 登录页只存了 token，没有存 student_id。
+ * 这里用 token 去 8888 查一次用户信息，把 id 存进 Preferences。
+ * 只改消息模块，不动登录页和别人的文件。
+ */
+export async function ensureStudentId(): Promise<number> {
+  try {
+    const token: string = String(PreferencesUtil.getSync('token', ''))
+    const saved: number = Number(PreferencesUtil.getSync('student_id', 0))
+    const savedToken: string = String(PreferencesUtil.getSync('auth_student_token', ''))
+
+    // 同一个登录态才复用；换账号后 token 变了，要重新查
+    if (saved > 0 && (token.length === 0 || savedToken === token)) {
+      return saved
+    }
+
+    const rawInfo: string = PreferencesUtil.getSync('userInfo', '') as string
+    if (rawInfo.length > 0) {
+      const info: Record<string, Object> = JSON.parse(rawInfo) as Record<string, Object>
+      const id: number = Number(info['id'])
+      if (id > 0) {
+        PreferencesUtil.putSync('student_id', id)
+        PreferencesUtil.putSync('auth_student_token', token)
+        return id
+      }
+    }
+
+    if (token.length === 0) {
+      return DEFAULT_STUDENT_ID
+    }
+
+    const res: AxiosResponse<UserInfoResp> = await axios.get<UserInfoResp>(
+      `${LOGIN_BASE_URL}/users/user-info`,
+      { headers: { authorization: `Bearer ${token}` }, connectTimeout: 5000, readTimeout: 5000 }
+    )
+    if (res.data.code === 0 && res.data.data && Number(res.data.data.id) > 0) {
+      const id: number = Number(res.data.data.id)
+      PreferencesUtil.putSync('student_id', id)
+      PreferencesUtil.putSync('auth_student_token', token)
+      return id
+    }
+  } catch (err) {
+    console.error('[MsgApi] 查询当前学生 id 失败，回退默认值')
+  }
+  return DEFAULT_STUDENT_ID
+}
+
 /**
  * 取当前登录学生的 id，供后端识别收件人。
  * 依次尝试：显式 student_id -> userInfo.id -> 数字 token -> 默认值。
