@@ -65,7 +65,7 @@ export struct RegisterPage {
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
-          InputCard({ text: '设置密码', placeholder: '密码至少 6 位', isPassWord: true, value: this.password, onInput: (v: string) => { this.password = v } })
+          InputCard({ text: '设置密码', placeholder: '密码8-16位', isPassWord: true, value: this.password, onInput: (v: string) => { this.password = v } })
           InputCard({ text: '确认密码', placeholder: '请再次输入密码', isPassWord: true, value: this.password2, onInput: (v: string) => { this.password2 = v } })
           Row({space: 6}) {
             Checkbox()
@@ -109,8 +109,8 @@ export struct RegisterPage {
                 promptAction.showToast({ message: '请填完手机号、验证码和密码' })
                 return
               }
-              if (this.password.length < 6) {
-                promptAction.showToast({ message: '密码至少 6 位' })
+              if (this.password.length < 8 || this.password.length > 16) {
+                promptAction.showToast({ message: '密码为8-16位' })
                 return
               }
               if (this.password !== this.password2) {
