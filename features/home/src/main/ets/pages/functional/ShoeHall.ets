@@ -15,5 +15,6 @@ export struct ShoeHall {
     .height('100%')
     .padding(20)
     .backgroundColor('#F4F7F9')
+
   }
 }

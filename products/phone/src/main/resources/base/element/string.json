@@ -11,6 +11,10 @@
     {
       "name": "EntryAbility_label",
       "value": "跑道白"
+    },
+    {
+      "name": "location_reason",
+      "value": "用于记录校园跑运动轨迹"
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { HMRouter } from '@hadss/hmrouter';
 import finding from './component/finding';
-import PostFloatButton from './component/PostFloatButton';
+import PostFloatButton from './component/postfloatbutton';
 
 @HMRouter({pageUrl:"FindPage"})
 // @Entry

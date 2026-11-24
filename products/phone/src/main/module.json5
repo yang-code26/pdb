@@ -13,6 +13,28 @@
     "requestPermissions": [
       {
         "name": "ohos.permission.INTERNET"
+      },
+      {
+        "name": "ohos.permission.LOCATION",                    // ★★新增：精确定位
+        "reason": "$string:location_reason",                   // ★★新增：弹窗里显示的理由
+        "usedScene": {                                         // ★★新增：使用场景
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.APPROXIMATELY_LOCATION",      // ★★新增：模糊定位，库也要申请
+        "reason": "$string:location_reason",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      }
+    ],
+    "metadata": [
+      {
+        "name": "client_id",
+        "value": "6917621958158810174"
       }
     ],
     "abilities": [

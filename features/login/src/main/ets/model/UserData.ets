@@ -20,7 +20,6 @@ export class UserInfo{
   phoneNumber: string = "";
   avatar: string = "";
   nickName: string = "";
-  college:string="";
   status:number=1;
 }
 //注册

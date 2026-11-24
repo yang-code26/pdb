@@ -1,5 +1,6 @@
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 import { IBestButton,IBestIcon, IBestStep, IBestSteps } from '@ibestservices/ibest-ui'
+import { CoinStore } from '../common/CoinStore'
 
 // @Entry
 @HMRouter({
@@ -8,13 +9,18 @@ import { IBestButton,IBestIcon, IBestStep, IBestSteps } from '@ibestservices/ibe
 @ComponentV2
 export struct DakaPage {
 
-  aboutToAppear(): void {
-    this.dakaParams = HMRouterMgr.getCurrentParam() as dakaObj
-  }
+  // aboutToAppear(): void {
+  //   this.dakaParams = HMRouterMgr.getCurrentParam() as dakaObj
+  // }
   // @Local dataParam:number = 0
   @Local dataArr:number[] = [1,2,3,4,5,6,7]
-  @Local dakaParams:dakaObj = {dataParam:0,coinCount:0}
+  // @Local dakaParams:dakaObj = {dataParam:0,coinCount:0}
+  @Local store: CoinStore = CoinStore.connect()
 
+  aboutToAppear(): void {
+    // 进入页面先同步服务端最新天数/余额/今日状态
+    this.store.loadFromServer()
+  }
 
 
 
@@ -45,7 +51,7 @@ export struct DakaPage {
      })
      //圆形进度条
      Column(){
-       DataPanel({ values: [this.dakaParams.dataParam], max: 7, type: DataPanelType.Circle })
+       DataPanel({ values: [this.store.dataParam], max: 7, type: DataPanelType.Circle })
          .width(180)
          .height(180)
          .strokeWidth(15)
@@ -55,7 +61,7 @@ export struct DakaPage {
            .fontSize(16)
            .fontColor('#ffaeabab')
          Row(){
-           Text(`${this.dakaParams.dataParam}`)
+           Text(`${this.store.dataParam}`)
              .fontSize(40)
              .fontWeight(FontWeight.Bold)
              .fontColor('#8B5CF6')
@@ -63,12 +69,12 @@ export struct DakaPage {
              .fontSize(22)
          }
          .alignItems(VerticalAlign.Bottom)
-         if (7-this.dakaParams.dataParam ==0){
+         if (7-this.store.dataParam ==0){
            Text('恭喜您连续跑步7天')
              .fontColor('#A575EB')
              .fontSize(22)
          }else {
-           Text(`再跑${7-this.dakaParams.dataParam}天，勋章到手`)
+           Text(`再跑${7-this.store.dataParam}天，勋章到手`)
              .fontColor('#A575EB')
              .fontSize(22)
          }
@@ -93,7 +99,7 @@ export struct DakaPage {
        //进度条书写界面
        IBestSteps({
          groupId:'dakaCoinSteps',
-         active:this.dakaParams.dataParam-1,
+         active:this.store.dataParam-1,
          type:'icon',
          activeIcon:'passed',
          inactiveIcon:'circle',
@@ -110,21 +116,38 @@ export struct DakaPage {
            })
          })
        }
+       // IBestButton({
+       //   text:'打卡 +10金币',
+       //   type:'success',
+       //   color: '#ffbd9bf8',
+       //   onBtnClick:()=>{
+       //     // const newCoin = this.store.coinCount + 10
+       //     // const newData = this.store.dataParam + 1>=7?7:this.store.dataParam + 1
+       //     this.store.checkIn()
+       //     HMRouterMgr.pop(
+       //     //   {
+       //     //   navigationId:'mainNavId',
+       //     //   param:{
+       //     //     dataParam:newData,
+       //     //     coinCount:newCoin
+       //     //   }
+       //     // }
+       //     )
+       //   }
+       // })
        IBestButton({
-         text:'打卡 +10金币',
+         text: this.store.checkedToday ? '今日已打卡' : '打卡 +10金币', // ★★改：顶部返回栏看天数，这里按钮文案按状态变
          type:'success',
-         color: '#7C3AED',
-         onBtnClick:()=>{
-           const newCoin = this.dakaParams.coinCount + 10
-           const newData = this.dakaParams.dataParam + 1>=7?7:this.dakaParams.dataParam + 1
-           HMRouterMgr.pop({
-             navigationId:'mainNavId',
-             param:{
-               dataParam:newData,
-               coinCount:newCoin
-             }
-           })
-         }
+         color: this.store.checkedToday ? '#C9C1D6' : '#7C3AED', // ★★新增：已打卡置灰
+         onBtnClick: async (): Promise<void> => {
+          if (this.store.checkedToday) return;
+          // 打卡改由后端事务记账，成功后回填余额与连续天数
+          const ok: boolean = await this.store.checkInRemote();
+          if (!ok) {
+            // 失败时刷新一次，避免本地按钮态与服务端不一致
+            this.store.loadFromServer();
+          }
+        }
        })
      }
      .borderRadius(20)
@@ -148,7 +171,7 @@ export struct DakaPage {
 }
 
 
-interface dakaObj{
-  dataParam:number,
-  coinCount:number
-}
+// interface dakaObj{
+//   dataParam:number,
+//   coinCount:number
+// }

@@ -3,11 +3,28 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { HMRouterMgr } from '@hadss/hmrouter';
 import { IBestInit } from "@ibestservices/ibest-ui"
+import { MapsInitializer } from '@amap/amap_lbs_map3d'
+import { AMapPrivacyShowStatus, AMapPrivacyInfoStatus, AMapPrivacyAgreeStatus } from '@amap/amap_lbs_common'
+
 
 const DOMAIN = 0x0000;
 
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+
+    // 高德 SDK 隐私合规：必须在任何高德接口之前调用，三个状态都要是 Did(=true)
+    MapsInitializer.updatePrivacyShow(
+      AMapPrivacyShowStatus.DidShow,      // 已向用户展示隐私说明
+      AMapPrivacyInfoStatus.DidContain,   // 隐私说明里已包含高德 SDK 条款
+      this.context
+    )
+    MapsInitializer.updatePrivacyAgree(
+      AMapPrivacyAgreeStatus.DidAgree,    // 用户已同意
+      this.context
+    )
+
+
+
     HMRouterMgr.init({
       context: this.context
     })

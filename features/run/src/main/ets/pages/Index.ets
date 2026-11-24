@@ -1,6 +1,6 @@
 import { HMRouter } from '@hadss/hmrouter';
 @Entry
-@HMRouter({pageUrl:'runPage'})
+// @HMRouter({pageUrl:'runPage'})
 @ComponentV2
 export struct Index {
   build() {

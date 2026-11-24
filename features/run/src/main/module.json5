@@ -3,10 +3,11 @@
     "name": "run",
     "type": "shared",
     "description": "$string:shared_desc",
-    "deviceTypes": [
-      "phone"
-    ],
+    "deviceTypes": ["phone"],
     "deliveryWithInstall": true,
-    "pages": "$profile:main_pages"
+    "pages": "$profile:main_pages",
+    "requestPermissions": [
+      { "name": "ohos.permission.INTERNET" }
+    ]
   }
 }

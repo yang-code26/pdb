@@ -105,7 +105,7 @@ export struct UserAgreementPage{
       Scroll(){
         Column(){
           SymbolGlyph($r('sys.symbol.chevron_left'))
-            .position({top:22,left:8})
+            .position({top:22,left:6})
             .fontSize(30)
             .fontWeight(FontWeight.Bold)
             .fontColor(['#333333'])
