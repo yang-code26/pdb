@@ -624,14 +624,11 @@ export struct Home {
     Column({ space: 8 }) {
       // 商品图片和标签
       Stack({ alignContent: Alignment.TopStart }) {
-        Image(this.getGoodsImage(cover_url))
+        Image(cover_url)
           .width('100%')
-          .height(78)
-          .objectFit(ImageFit.Cover)
-          .width('100%')
-          .height(78)
-          .objectFit(ImageFit.Cover)
-          .backgroundColor('#E9EEF2')
+          .height(100)
+          .objectFit(ImageFit.Contain)
+          .backgroundColor('#F5F6F8')
           .borderRadius(HomeStyle.smallRadius)
 
         // 商品标签
