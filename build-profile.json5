@@ -34,21 +34,7 @@
         ]
       }
     ],
-    "signingConfigs": [
-      {
-        "name": "default",
-        "type": "HarmonyOS",
-        "material": {
-          "certpath": "C:\\Users\\admin\\.ohos\\config\\default_pdb_lH2_2D_SJOUbRkFibqCvJMxVSZKpVzjUqXEXCcbbgSY=.cer",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001B02CD179865884A1E076C4EAD69937B310B9C9061EA50CA8FB324A15F4A136F7DE1BE09C5CEEAA6",
-          "profile": "C:\\Users\\admin\\.ohos\\config\\default_pdb_lH2_2D_SJOUbRkFibqCvJMxVSZKpVzjUqXEXCcbbgSY=.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "C:\\Users\\admin\\.ohos\\config\\default_pdb_lH2_2D_SJOUbRkFibqCvJMxVSZKpVzjUqXEXCcbbgSY=.p12",
-          "storePassword": "0000001B8D4FA4DD63868C04AAB9EB19D754E699CF8D055123F72BDE2B29DAA4082D7336E18BD30D1E1AD2"
-        }
-      }
-    ]
+    "signingConfigs": []
   },
   "modules": [
     {
