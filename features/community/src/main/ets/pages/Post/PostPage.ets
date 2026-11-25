@@ -21,9 +21,8 @@ interface PublishBody {
   content: string
   coverUrl: string
 }
-interface PublishResult { postId: number }
-interface TaskRewardResult { reward: number; coinCount: number; taskId: number; taskRecordId: number }
-interface TaskRewardBody { taskCode: string }
+// reward/coinCount 由后端在发帖事务内一并返回：0 表示当天已领或任务下架
+interface PublishResult { postId: number; reward: number; coinCount: number }
 // 后端响应都带 code 字段，归一化时只依赖这个字段
 interface CodeBody { code: number }
 
@@ -93,11 +92,6 @@ class PostRepository {
     return ApiClient.post<ApiResponse<PublishResult>>('/post/publish', body)
   }
 
-  // 发帖成功后领取「发一天跑步日记」任务金币，后端按当天防重
-  static async claimPublishReward(): Promise<ApiResponse<TaskRewardResult>> {
-    const body: TaskRewardBody = { taskCode: 'publish_post' }
-    return ApiClient.post<ApiResponse<TaskRewardResult>>('/coin/agl/doTask', body)
-  }
   static async getMyCount(): Promise<ApiResponse<number>> {
     return ApiClient.get<ApiResponse<number>>('/post/my-count')
   }
@@ -301,19 +295,14 @@ export struct PostPage{
         promptAction.showToast({ message: res.msg || '发布失败' })
         return
       }
-      // 发布成功：查询本人帖子总数，弹窗告知；同时领取发帖任务金币
+      // 发布成功：金币奖励已由后端在同一事务内发放，直接用回包显示，不再二次请求
+      if (res.data && res.data.reward > 0) {
+        promptAction.showToast({
+          message: `发帖任务 +${res.data.reward}金币，余额 ${res.data.coinCount}`
+        })
+      }
       PostRepository.getMyCount().then((cntRes: ApiResponse<number>) => {
         const count = cntRes.code === 200 ? cntRes.data : 0
-        // 领奖失败不影响发帖成功流程，只提示原因（后端按当天防重）
-        PostRepository.claimPublishReward().then((rewardRes: ApiResponse<TaskRewardResult>) => {
-          if (rewardRes.code === 200 && rewardRes.data.reward > 0) {
-            promptAction.showToast({
-              message: `发帖任务 +${rewardRes.data.reward}金币，余额 ${rewardRes.data.coinCount}`
-            })
-          }
-        }).catch(() => {
-          promptAction.showToast({ message: '发帖成功，金币奖励领取失败可稍后重试' })
-        })
         promptAction.showDialog({
           title: '发布成功',
           message: '你的帖子已发布成功！\n你当前共发布了 ' + count + ' 条帖子，可在发现页查看。',

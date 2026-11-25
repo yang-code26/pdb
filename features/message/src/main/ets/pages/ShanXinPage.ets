@@ -306,7 +306,7 @@ export struct ShanXinPage {
           .margin({ top: 12 })
 
           if (this.homeFailed) {
-            Text('没连上后端（3000 端口），先在 D:\\pdb-server 跑 npm run dev')
+            Text('没连上后端，请确认校园跑服务已启动（8888 端口）')
               .fontSize(10.5)
               .fontColor('#B4472E')
               .width('100%')

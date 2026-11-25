@@ -88,7 +88,7 @@ export struct MsgListView {
             .fontSize(13)
             .fontColor('#4B5865')
 
-          Text(this.failed ? '请确认 D:\\pdb-server 已运行 npm run dev（3000 端口）' : '数据库 hxy_message 表里这一类的记录是空的')
+          Text(this.failed ? '请确认校园跑服务已启动（8888 端口）' : '数据库 hxy_message 表里这一类的记录是空的')
             .fontSize(10.5)
             .fontColor('#9AA6AF')
             .textAlign(TextAlign.Center)

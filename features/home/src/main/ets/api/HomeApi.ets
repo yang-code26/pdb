@@ -42,6 +42,15 @@ export interface TaskRewardBody {
   taskCode: string
 }
 
+// 浏览上报请求体 / 回包
+export interface GoodsViewBody {
+  goodsId: number
+}
+export interface GoodsViewVO {
+  counted?: boolean
+  viewedCount: number
+}
+
 // 首页接口管理
 export class HomeApi {
 
@@ -63,7 +72,18 @@ export class HomeApi {
     )
   }
 
-  // 4. 领取「深度浏览3个商品」任务金币（当天仅一次，后端防重）
+  // 4. 上报商品浏览（后端客观记录，一人一天一商品只算一次）
+  static recordView(goodsId: number): Promise<ResponseVO<GoodsViewVO>> {
+    const body: GoodsViewBody = { goodsId: goodsId }
+    return axiosUtil.post<GoodsViewVO>('/goods/xfy/view', body)
+  }
+
+  // 5. 查本人当天已浏览的不同商品数（进页面回显进度）
+  static findViewCount(): Promise<ResponseVO<GoodsViewVO>> {
+    return axiosUtil.get<GoodsViewVO>('/goods/xfy/viewCount')
+  }
+
+  // 6. 领取「深度浏览3个商品」任务金币（当天仅一次，后端校验浏览凭证）
   static claimBrowseReward(): Promise<ResponseVO<TaskRewardVO>> {
     const body: TaskRewardBody = { taskCode: 'browse_goods' }
     return axiosUtil.post<TaskRewardVO>('/coin/agl/doTask', body)
