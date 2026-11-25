@@ -56,9 +56,8 @@ export struct Coin {
 
 
   @Local store: CoinStore = CoinStore.connect()
-  // @Local dataParam:number = 2
-  // @Local coinCount:number = 111
-  // @Local coinCount_point:number= Number((this.coinCount/100).toFixed(2))
+  // 沉浸式全屏顶部安全区，统一从 EntryAbility 读取
+  @Local topSafeHeight: number = AppStorage.get<number>('topSafeHeight') ?? 0
 
   clickevent(pageurl: string) {
     // PostPage 属主导航栈内页面，须带 navigationId，与工程内既有写法一致
@@ -133,7 +132,6 @@ export struct Coin {
            Text(' ≈ ')
              .fontSize(15)
              .fontColor('#fff6f1f1')
-           // Text(`≈${(this.coinCount/100).toFixed(2)}`)
            IBestCountTo({
              end:(this.store.coinCount/100),
              decimals: 2,
@@ -314,6 +312,7 @@ export struct Coin {
    .backgroundColor('#fff8f1f1')
     .width('100%')
     .height('100%')
+    .padding({ top: this.topSafeHeight })
   }
 }
 

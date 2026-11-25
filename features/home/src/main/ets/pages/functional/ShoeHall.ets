@@ -1,24 +1,15 @@
 import { HMRouter } from '@hadss/hmrouter'
+import { ComingSoonView } from './ComingSoonView'
 
-// [HMRouter] 原由 Home 内部 NavDestination 承载，现改为全局路由注册
+// [HMRouter] 跑鞋堂暂未开发：统一提示页，顶部安全区由 ComingSoonView 处理
 @HMRouter({ pageUrl: 'ShoeHall' })
 @ComponentV2
 export struct ShoeHall {
   build() {
-    Column({ space: 16 }) {
-      Text('跑鞋堂')
-        .fontSize(24)
-        .fontWeight(FontWeight.Bold)
-        .fontColor('#12213A')
-
-      Text('了解跑鞋装备、测评和运动推荐')
-        .fontSize(14)
-        .fontColor('#5C6B75')
-    }
-    .width('100%')
-    .height('100%')
-    .padding(20)
-    .backgroundColor('#F4F7F9')
-
+    ComingSoonView({
+      title: '跑鞋堂',
+      description: '跑鞋装备、测评与运动推荐功能正在建设中，敬请期待。',
+      icon: $r('app.media.ic_shoe_24')
+    })
   }
 }

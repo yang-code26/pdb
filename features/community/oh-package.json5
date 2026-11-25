@@ -6,5 +6,6 @@
   "author": "",
   "license": "Apache-2.0",
   "dependencies": {
+    "@pdb/coin": "file:../../features/coin"
   }
 }

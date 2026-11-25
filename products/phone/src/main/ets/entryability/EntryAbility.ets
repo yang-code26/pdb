@@ -48,7 +48,17 @@ export default class EntryAbility extends UIAbility {
     try {
       let mainWindow: window.Window = windowStage.getMainWindowSync()
       mainWindow.setWindowLayoutFullScreen(true)
-      // 把系统栏安全区高度存起来，页面里用 AppStorage 取值做 padding
+      // 把系统栏安全区高度存起来，页面里用 AppStorage 取值做 padding。
+      // 沉浸式全屏后页面不会自动避让状态栏/挖孔，统一从这里读取，所有详情页共用。
+      try {
+        const avoidArea = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+        const raw: number = px2vp(avoidArea.topRect.height)
+        // 真机上偶尔会返回异常大值，限制在合理区间，避免误把整屏顶下去
+        const topSafe: number = raw > 0 && raw < 80 ? raw : 0
+        AppStorage.setOrCreate<number>('topSafeHeight', topSafe)
+      } catch (err2) {
+        AppStorage.setOrCreate<number>('topSafeHeight', 0)
+      }
     } catch (err) {
       hilog.error(DOMAIN, 'testTag', 'Failed to set fullscreen. Cause: %{public}s', JSON.stringify(err));
     }

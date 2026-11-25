@@ -10,6 +10,7 @@ import {
 } from '../api/RunApi'                                         // 跑步接口：领奖 + 规则 + 历史 + 统计
 import { RunDevice } from '../utils/RunDevice'                 // 真机门禁：模拟器禁用并提示
 import { RunnerMarkerIcon } from '../utils/RunnerMarkerIcon'   // 带朝向的图标 + 方位角换算
+import { CoinStore } from '@pdb/coin'                          // 共享金币余额，所有页面同一份
 import { RunHeading } from '../utils/RunHeading'               // 手机物理朝向（方向传感器 alpha）
 import { RunLiveView, RunLiveSnapshot } from '../liveview/RunLiveView' // 系统级实况窗
 import {                                                      // 高德鸿蒙地图 SDK
@@ -535,6 +536,8 @@ export struct Run {
       const reward: number = resp.data.reward
       // 后端领奖事务已把跑步记录落库，这里重拉一次，保证列表与数据库一致
       this.loadRuleAndRecords()
+      // 同步共享余额：首页与闪金币页立即跟随变化
+      CoinStore.connect().applyTaskReward(resp.data.coinCount)
       promptAction.showToast({ message: `有效跑步 +${reward}金币，余额 ${resp.data.coinCount}` })
     } else {
       // 网络失败 / 今日已领 / 服务端复核未通过：本地不记有效，也不加币

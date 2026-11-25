@@ -11,6 +11,8 @@ export struct MoreEquipment {
   @Local isLoading: boolean = false
   // 错误提示
   @Local errorMessage: string = ''
+  // 沉浸式全屏顶部安全区，统一从 EntryAbility 读取
+  @Local topSafeHeight: number = AppStorage.get<number>('topSafeHeight') ?? 0
   // 获取数据库商品
   async loadGoodsList() {
     this.isLoading = true
@@ -140,7 +142,7 @@ export struct MoreEquipment {
     .padding({
       left: 16,
       right: 16,
-      top: 16,
+      top: 16 + this.topSafeHeight,
       bottom: 12
     })
     .backgroundColor('#F3F5F7')

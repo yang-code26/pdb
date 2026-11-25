@@ -1,6 +1,7 @@
 import { HomeStyle } from '../views/shouye_xfy_style'
 import { promptAction } from '@kit.ArkUI'
 import { axiosUtil, ResponseVO } from '@pdb/network'
+import { CoinStore } from '@pdb/coin'
 import { HomeApi, GoodsVO ,BannerVO, TaskRewardVO, GoodsViewVO} from '../api/HomeApi'
 // [HMRouter] 7 个子页面已改为独立 @HMRouter 路由，不再由 Home 内部 import 承载
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
@@ -12,7 +13,8 @@ export struct Home {
   @Local goodsList: GoodsVO[] = []
   @Local bannerList: BannerVO[] = []
   @Local currentBannerIndex: number = 0
-  @Local coinCount:number = 111
+  // 金币余额不再由首页自持：与闪金币页共用同一个 CoinStore 实例
+  @Local store: CoinStore = CoinStore.connect()
   @Local browsedGoodsIds: number[] = []       // 今日已浏览商品 id（去重）
   private claimingBrowse: boolean = false     // 领奖请求在途，防重复提交
   // @Local newsList: NewsVO[] = []
@@ -65,6 +67,8 @@ export struct Home {
     this.loadGoodsList()
     this.loadBanner()
     this.loadViewProgress()
+    // 页面刷新时从服务端重拉余额，覆盖本地缓存，保证与闪金币页一致
+    this.store.refreshBalance()
   }
 
   /**
@@ -93,7 +97,8 @@ export struct Home {
       HomeApi.claimBrowseReward().then((res: ResponseVO<TaskRewardVO>) => {
         this.claimingBrowse = false
         if (res.code === 200 && res.data && res.data.reward > 0) {
-          this.coinCount = res.data.coinCount
+          // 只写共享 Store，首页与闪金币页同时更新
+          this.store.applyTaskReward(res.data.coinCount)
           promptAction.showToast({ message: `浏览任务 +${res.data.reward}金币，余额 ${res.data.coinCount}` })
         } else {
           promptAction.showToast({ message: res.msg || '领奖失败，请稍后重试' })
@@ -273,15 +278,9 @@ export struct Home {
                     .fontSize(13)
                     .fontColor('#5C6B75')
                     .width('100%')
-                  // 金币余额
-                  // Text('111')
-                  //   .fontSize(30)
-                  //   .fontWeight(FontWeight.Bold)
-                  //   .fontColor(HomeStyle.gold)
-                  //   .width('100%')
-
+                  // 金币余额：实时读取闪金币页同一份余额状态
                   IBestRollingText({
-                    targetNum:this.coinCount,
+                    targetNum:this.store.coinCount,
                     fontColor: HomeStyle.gold,
                     fontSize:40,
                     // delay:0,
@@ -358,7 +357,8 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'SunshineRun' })
+              // 阳光跑进入真正的跑步页面
+              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'runPage' })
             })
 
             // 2. 校园跑
@@ -394,13 +394,8 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              HMRouterMgr.push({
-                pageUrl: 'DakaPage',
-                param: {
-                  dataParam: 0,
-                  coinCount: this.coinCount
-                }
-              })
+              // 连续打卡进入闪金币模块的打卡页，直接读共享 CoinStore
+              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'DakaPage' })
             })
 
             // 4. 排行榜
