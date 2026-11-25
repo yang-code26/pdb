@@ -137,6 +137,10 @@ interface InteractionVO {
 // 互动请求体（ArkTS 对象字面量需显式类型）
 interface LikeBody { postId: string; liked: boolean }
 interface FavoriteBody { postId: string; favorited: boolean }
+// 发表评论请求体
+interface CommentBody { postId: string; content: string }
+// 发表评论返回：评论字段与列表接口一致，另带后端重算后的评论数
+interface CommentCreateVO extends CommentVO { commentCount: number }
 
 export interface DetailBackData {
   postId: string
@@ -243,16 +247,14 @@ class PostRepository {
     return res.data
   }
 
-  static async addComment(postId: string, content: string): Promise<CommentDTO> {
-    //后端提供 POST /post/comment 后在此调用；当前返回本地构造的评论
-    const local: CommentDTO = {
-      id: 'local_' + Date.now().toString(),
-      avatarText: '我',
-      name: '我',
-      time: '刚刚',
-      content: content
+  // 发表评论：POST /post/comment 真正写库，成功返回新评论与最新评论数
+  static async addComment(postId: string, content: string): Promise<CommentCreateVO> {
+    const body: CommentBody = { postId: postId, content: content }
+    const res = await ApiClient.post<ApiResponse<CommentCreateVO>>('/post/comment', body)
+    if (res.code !== 0 || !res.data) {
+      throw new Error(res.msg || '评论失败')
     }
-    return local
+    return res.data
   }
 }
 
@@ -472,8 +474,10 @@ export struct DetailsPage {
     this.posting = true
     this.hideKeyboard()
     try {
-      const newComment = await PostRepository.addComment(this.getPostId(), content)
-      this.comments = [newComment, ...this.comments]
+      const vo: CommentCreateVO = await PostRepository.addComment(this.getPostId(), content)
+      const newComment: CommentDTO = mapCommentVO(vo)
+      // 与服务端 create_time 正序保持一致，刷新后不会出现位置跳变
+      this.comments = [...this.comments, newComment]
       const cur = this.post
       if (cur) {
         const updated: PostDTO = {
@@ -486,7 +490,7 @@ export struct DetailsPage {
           images: cur.images,
           topic: cur.topic,
           likeCount: cur.likeCount,
-          commentCount: cur.commentCount + 1,
+          commentCount: vo.commentCount > 0 ? vo.commentCount : cur.commentCount + 1,
           favoriteCount: cur.favoriteCount,
           isLiked: cur.isLiked,
           isFavorited: cur.isFavorited

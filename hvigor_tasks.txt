@@ -1,0 +1,282 @@
+> hvigor [32m[HMRouterPlugin][]: HMRouterPlugin starting...[39m
+> hvigor [32m[HMRouterPlugin][phone]: No routerMap found in the module configuration[39m
+> hvigor [32m[HMRouterPlugin][home]: No routerMap found in the module configuration[39m
+> hvigor [32m[HMRouterPlugin][community]: No routerMap found in the module configuration[39m
+> hvigor [32m[HMRouterPlugin][coin]: No routerMap found in the module configuration[39m
+> hvigor [32m[HMRouterPlugin][message]: No routerMap found in the module configuration[39m
+> hvigor [32m[HMRouterPlugin][mine]: No routerMap found in the module configuration[39m
+> hvigor [32m[HMRouterPlugin][run]: No routerMap found in the module configuration[39m
+> hvigor [32m[HMRouterPlugin][login]: No routerMap found in the module configuration[39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'phone'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :phone:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'datastore'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+> hvigor [32mFinished :datastore:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'network'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+> hvigor [32mFinished :network:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'uicomponent'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+> hvigor [32mFinished :uicomponent:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'utils'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+> hvigor [32mFinished :utils:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'home'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :home:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'community'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :community:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'coin'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :coin:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'message'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :message:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'mine'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :mine:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'run'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :run:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'login'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Customize tasks
+-------------
+default@HMRouterCodeGenerationTask
+default@HMRouterGenerateObfuscationFileTask
+default@HMRouterBuildRouterMapTask
+default@HMRouterConfigUpdateTask
+default@HMRouterCopyRouterMapToRawFileTask
+
+> hvigor [32mFinished :login:tasks... after 1 ms [39m
+--------------------------------------------------------------------------
+All tasks from hvigor node 'pdb'
+--------------------------------------------------------------------------
+Help tasks
+-------------
+tasks - Displays the tasks of the HvigorCoreNode.
+taskTree - Displays the task dag tree of the HvigorCoreNode.
+buildInfo - Displays the build information of the Project or Module.
+
+Other tasks
+-------------
+prune - Clean up old hvigor cache files and remove unreferenced packages from store.
+clean - Clear the cache information.
+collectCoverage - Generate coverage statistics reports based on instrumentation dotting data.
+
+Hook tasks
+-------------
+assembleApp - Assemble the task for the packaged app.
+
+Sync tasks
+-------------
+init - Sync and refresh project
+
+Sign tasks
+-------------
+SignApp - Sign the app package.
+
+Package tasks
+-------------
+PackageApp - Build the app package in the stage model.
+SignPackagesFromApp - Build all unsigned app package in the stage model.
+
+Generate tasks
+-------------
+ProcessProjectPrivacyProfile - Process project pac.json5 in the stage model.
+GeneratePackRes - Build the pack.res file in the stage model.
+MakeProjectPackInfo - Generate project pack.info in the stage model.
+
+Verification tasks
+-------------
+PreBuildApp - Prepare before building the app.
+DuplicateDependencyCheck - Check duplicated dependencies when building app.
+
+> hvigor [32mFinished ::tasks... after 1 ms [39m
+> hvigor [32m[HMRouterPlugin][phone]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32m[HMRouterPlugin][home]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32m[HMRouterPlugin][community]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32m[HMRouterPlugin][coin]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32m[HMRouterPlugin][message]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32m[HMRouterPlugin][mine]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32m[HMRouterPlugin][run]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32m[HMRouterPlugin][login]: Save generated file is true, skip deleting temporary files[39m
+> hvigor [32mBUILD SUCCESSFUL in 5 s 606 ms [39m
