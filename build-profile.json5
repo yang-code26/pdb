@@ -34,21 +34,21 @@
         ]
       }
     ],
-//    "signingConfigs": [
-//      {
-//        "name": "default",
-//        "type": "HarmonyOS",
-//        "material": {
-//          "certpath": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.cer",
-//          "keyAlias": "debugKey",
-//          "keyPassword": "00000019334430F7A7832932D2294BA4CD73EB35943AF6D71F55056CB253684F1B98C5D44564C3A8E1",
-//          "profile": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.p7b",
-//          "signAlg": "SHA256withECDSA",
-//          "storeFile": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.p12",
-//          "storePassword": "00000019B74BF45208AC7A135253648E7C66875D902DF79A6C0EFB44E2D72CF5BD7B4B86295BC7C067"
-//        }
-//      }
-//    ]
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "00000019334430F7A7832932D2294BA4CD73EB35943AF6D71F55056CB253684F1B98C5D44564C3A8E1",
+          "profile": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\lenovo\\.ohos\\config\\default_Pdb_2zbSONiXfGIBgzWSav39uHHYvg93Ltotlrnbx0Q4hpI=.p12",
+          "storePassword": "00000019B74BF45208AC7A135253648E7C66875D902DF79A6C0EFB44E2D72CF5BD7B4B86295BC7C067"
+        }
+      }
+    ]
   },
   "modules": [
     {
