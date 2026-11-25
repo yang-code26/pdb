@@ -89,8 +89,9 @@ export struct Mine {
   // 否则进页面本来就会请求一遍，再触发一次等于白跑一趟
   private firstShow: boolean = true
 
-  // 静默刷新统计和当前 Tab：不显示"加载中"，避免页面闪一下
+  // 静默刷新资料、统计和当前 Tab：不显示"加载中"，避免页面闪一下
   private refreshQuietly(): void {
+    this.loadProfile()
     this.loadStats()
     this.loadTab(this.currentTab, true)
   }
