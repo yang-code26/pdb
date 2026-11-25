@@ -9,6 +9,16 @@ interface ProfileItem {
   // hasArrow?: boolean
 }
 
+// 六款默认头像，顺序与 Mine.ets 的 DEFAULT_AVATARS 保持一致（都按 user_id 哈希分配）
+const DEFAULT_AVATARS: Resource[] = [
+  $r('app.media.avatar_01'),
+  $r('app.media.avatar_02'),
+  $r('app.media.avatar_03'),
+  $r('app.media.avatar_04'),
+  $r('app.media.avatar_05'),
+  $r('app.media.avatar_06')
+]
+
 // @Entry
 @HMRouter({ pageUrl: 'MineEditPage' })
 @ComponentV2
@@ -28,6 +38,8 @@ export struct MineEdit {
     id: 0, phoneNumber: '', avatar: '', nickName: '', status: 1,
     intro: '', gender: '', birthday: '', constellation: '', personality: '', location: ''
   }
+  // 默认头像：与"我的"页同一套算法，按 user_id 稳定分配，本页显示的和"我的"页永远是同一张
+  @Local currentAvatar: Resource = $r('app.media.avatar_06')
 
   aboutToAppear(): void {
     this.loadProfile()
@@ -38,6 +50,14 @@ export struct MineEdit {
       const result = await MineApi.getProfile()
       if (result.code === 200 && result.data) {
         this.currentProfile = result.data
+        // 头像与"我的"页同一套规则：用 user_id 做哈希再对 6 取模，两个页面显示的必定是同一张
+        if (result.data.user_id !== undefined && result.data.user_id.length > 0) {
+          let h: number = 0
+          for (let i = 0; i < result.data.user_id.length; i++) {
+            h = (h * 31 + result.data.user_id.charCodeAt(i)) % 1000000
+          }
+          this.currentAvatar = DEFAULT_AVATARS[h % DEFAULT_AVATARS.length]
+        }
         // 按 PROFILE 的顺序回填：用户名/简介/性别/生日/星座/人格类型/位置
         // 整体替换数组，@Local 才能观测到变化并刷新界面
         const values: string[] = [
@@ -89,7 +109,7 @@ export struct MineEdit {
         Stack() {
           Column() {
             Stack() {
-              Image($r('app.media.touxiang'))
+              Image(this.currentAvatar)
                 .width(88)
                 .height(88)
                 .borderRadius(44)

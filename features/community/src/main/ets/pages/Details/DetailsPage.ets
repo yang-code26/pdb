@@ -137,6 +137,7 @@ interface InteractionVO {
 // 互动请求体（ArkTS 对象字面量需显式类型）
 interface LikeBody { postId: string; liked: boolean }
 interface FavoriteBody { postId: string; favorited: boolean }
+interface CommentBody { postId: string; content: string }
 
 export interface DetailBackData {
   postId: string
@@ -244,15 +245,13 @@ class PostRepository {
   }
 
   static async addComment(postId: string, content: string): Promise<CommentDTO> {
-    //后端提供 POST /post/comment 后在此调用；当前返回本地构造的评论
-    const local: CommentDTO = {
-      id: 'local_' + Date.now().toString(),
-      avatarText: '我',
-      name: '我',
-      time: '刚刚',
-      content: content
+    // 写库：后端插 ljh_comment 并重算 comment_count，返回带作者昵称的完整评论
+    const body: CommentBody = { postId: postId, content: content }
+    const res = await ApiClient.post<ApiResponse<CommentVO>>('/post/comment', body)
+    if (res.code !== 0 || !res.data) {
+      throw new Error(res.msg || '评论失败')
     }
-    return local
+    return mapCommentVO(res.data)
   }
 }
 
