@@ -17,7 +17,7 @@ import {
  * - 身份：后端 hxyRouter.who() 认 query/body 的 student_id，这里统一注入。
  * - 失败：统一 Toast 提示 + 返回带 code 的响应，调用方按 code 判断即可。
  */
-const BASE_URL: string = 'http://10.0.2.2:3000'
+const BASE_URL: string = 'http://10.0.2.2:8888'
 const MSG_PATH: string = `${BASE_URL}/message/hxy`
 export const PAGE_SIZE: number = 10
 

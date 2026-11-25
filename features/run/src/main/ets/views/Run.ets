@@ -4,7 +4,10 @@ import { LocationUtil } from '@pura/harmony-utils'            // 定位库：采
 import { geoLocationManager } from '@kit.LocationKit'         // 定位数据类型 Location
 import { mapCommon } from '@kit.MapKit'                       // 仅用坐标类型（LocationUtil 转换需要）
 import { RunStyle } from '../utils/RunStyle'                  // 设计规格本
-import { claimRunReward } from '../api/RunApi'                 // 有效跑步领奖（后端裁决）
+import {
+  claimRunReward, fetchRule, fetchRecords, fetchSummary,
+  RunRuleVO, RunRecordVO, RunSummaryVO
+} from '../api/RunApi'                                         // 跑步接口：领奖 + 规则 + 历史 + 统计
 import { RunDevice } from '../utils/RunDevice'                 // 真机门禁：模拟器禁用并提示
 import { RunnerMarkerIcon } from '../utils/RunnerMarkerIcon'   // 带朝向的图标 + 方位角换算
 import { RunHeading } from '../utils/RunHeading'               // 手机物理朝向（方向传感器 alpha）
@@ -104,6 +107,9 @@ export struct Run {
   @Local headingSource: string = '罗盘'          // 朝向来源提示：罗盘 / GPS
   @Local headingDeg: number = 0                  // ★手机当前朝向（正北0°顺时针），直接驱动用户图标
   @Local mapBearingDeg: number = 0               // ★地图旋转角（bearing）：用户图标方向要补偿它才是真方位
+  @Local rule: RunRule = new RunRule()            // ★规则改 @Local：启动时从后端拉取，不再写死
+  @Local totalKm: number = 0                      // 累计有效里程（后端统计）
+  @Local recordsLoading: boolean = false
 
   // ===== 二、算出来的数据 (@Computed) =====
   @Computed get distDisplay(): string {
@@ -126,7 +132,6 @@ export struct Run {
 
   // ===== 三、非状态字段 =====
   private timerId: number = -1
-  private readonly rule: RunRule = new RunRule()
   private polylines: Polyline[] = []
   private myMarker: Marker | null = null        // 我的位置标记（钉在真实经纬度）
   private allPoints: mapCommon.LatLng[] = []
@@ -149,6 +154,7 @@ export struct Run {
   // ===== 四、生命周期 =====
   aboutToAppear(): void {                       // ★进页面：取状态栏高度 + 首次定位
     this.readStatusBarHeight()
+    this.loadRuleAndRecords()
     if (!this.canRun) {
       return
     }
@@ -187,6 +193,29 @@ export struct Run {
     mapReadyHandler = null                        // ★页面销毁后不再向旧实例挂 Marker
     mapBearingHandler = null                      // ★断开地图旋转回调，避免页面销毁后刷新
     this.liveView.stopQuietly()               // 页面销毁兜底：不留悬挂胶囊
+  }
+
+  // ===== 五、从后端拉规则与历史记录 =====
+  private async loadRuleAndRecords(): Promise<void> {
+    this.recordsLoading = true
+    // 规则：后端失败就保留本地默认值，跑步功能不受影响
+    const ruleVO: RunRuleVO | null = await fetchRule()
+    if (ruleVO !== null) {
+      const next: RunRule = new RunRule()
+      next.paceMinSec = ruleVO.paceMinSec
+      next.paceMaxSec = ruleVO.paceMaxSec
+      next.targetKm = ruleVO.dailyTargetKm
+      next.coinAward = ruleVO.coinAward
+      this.rule = next
+    }
+    // 历史记录：后端持久化数据，替换原来的内存数组
+    const page = await fetchRecords(0, 20)
+    this.records = page.list.map((vo: RunRecordVO): RunRecord => {
+      return new RunRecord(vo.runDate, vo.distanceKm, vo.durationSec, vo.isValid, vo.coinAward)
+    })
+    const summary: RunSummaryVO | null = await fetchSummary()
+    if (summary !== null) { this.totalKm = summary.totalKm }
+    this.recordsLoading = false
   }
 
   // ===== 五、状态栏高度 + 首次定位 =====
@@ -504,7 +533,8 @@ export struct Run {
 
     if (resp.code === 0) {
       const reward: number = resp.data.reward
-      this.records = [new RunRecord(this.todayKey(), this.distanceKm, this.durationSec, true, reward), ...this.records]
+      // 后端领奖事务已把跑步记录落库，这里重拉一次，保证列表与数据库一致
+      this.loadRuleAndRecords()
       promptAction.showToast({ message: `有效跑步 +${reward}金币，余额 ${resp.data.coinCount}` })
     } else {
       // 网络失败 / 今日已领 / 服务端复核未通过：本地不记有效，也不加币
@@ -639,9 +669,13 @@ export struct Run {
         Row() {
           Text('运动实况').fontSize(15).fontWeight(500).fontColor('#2B2B31')
           Blank()
+          Text(`累计 ${this.totalKm.toFixed(1)} km`).fontSize(12).fontColor('#5A5A66')
           Text('✕').fontSize(16).fontColor('#9A9AA5').onClick(() => { this.showRecords = false })
         }.width('100%')
-        if (this.records.length === 0) {
+        if (this.recordsLoading && this.records.length === 0) {
+          Text('正在加载记录…').fontSize(13).fontColor('#9A9AA5')
+            .width('100%').textAlign(TextAlign.Center).padding({ top: 20, bottom: 20 })
+        } else if (this.records.length === 0) {
           Text('还没有记录，开始跑步吧').fontSize(13).fontColor('#9A9AA5')
             .width('100%').textAlign(TextAlign.Center).padding({ top: 20, bottom: 20 })
         } else {

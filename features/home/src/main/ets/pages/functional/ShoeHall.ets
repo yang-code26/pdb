@@ -1,3 +1,7 @@
+import { HMRouter } from '@hadss/hmrouter'
+
+// [HMRouter] 原由 Home 内部 NavDestination 承载，现改为全局路由注册
+@HMRouter({ pageUrl: 'ShoeHall' })
 @ComponentV2
 export struct ShoeHall {
   build() {

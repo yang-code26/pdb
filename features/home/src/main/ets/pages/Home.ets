@@ -1,22 +1,14 @@
 import { HomeStyle } from '../views/shouye_xfy_style'
 import { promptAction } from '@kit.ArkUI'
 import { axiosUtil, ResponseVO } from '@pdb/network'
-import { HomeApi, GoodsVO ,BannerVO, TaskRewardVO} from '../api/HomeApi'
-import { MoreDynamic } from './MoreDynamic'
-import { MoreEquipment } from './MoreEquipment'
-import { SunshineRun } from './functional/SunshineRun'
-import { CampusRun } from './functional/CampusRun'
-import { CheckIn } from './functional/CheckIn'
-import { Ranking } from './functional/Ranking'
-import { ShoeHall } from './functional/ShoeHall'
-import { SportCredit } from './functional/SportCredit'
+import { HomeApi, GoodsVO ,BannerVO, TaskRewardVO, GoodsViewVO} from '../api/HomeApi'
+// [HMRouter] 7 个子页面已改为独立 @HMRouter 路由，不再由 Home 内部 import 承载
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibestservices/ibest-ui"
 // import { DakaPage } from '../../../../../coin/src/main/ets/views/DakaPage'
 @HMRouter({pageUrl:'Home'})
 @ComponentV2
 export struct Home {
-  pageStack: NavPathStack = new NavPathStack()
   @Local goodsList: GoodsVO[] = []
   @Local bannerList: BannerVO[] = []
   @Local currentBannerIndex: number = 0
@@ -24,6 +16,18 @@ export struct Home {
   @Local browsedGoodsIds: number[] = []       // 今日已浏览商品 id（去重）
   private claimingBrowse: boolean = false     // 领奖请求在途，防重复提交
   // @Local newsList: NewsVO[] = []
+
+  /** 进页面先从后端回显今日浏览进度，避免换设备/重启后丢失本地计数 */
+  async loadViewProgress() {
+    try {
+      const res: ResponseVO<GoodsViewVO> = await HomeApi.findViewCount()
+      if (res.code === 200 && res.data) {
+        this.browsedGoodsIds = new Array<number>(res.data.viewedCount).fill(0).map((_: number, i: number) => i + 1)
+      }
+    } catch (err) {
+      console.error('[Home] 读取浏览进度失败', JSON.stringify(err))
+    }
+  }
 
   async loadGoodsList() {
     try {
@@ -60,6 +64,7 @@ export struct Home {
   aboutToAppear() {
     this.loadGoodsList()
     this.loadBanner()
+    this.loadViewProgress()
   }
 
   /**
@@ -67,25 +72,39 @@ export struct Home {
    * 后端按当天防重，这里也做在途锁，避免连点造成多次请求。
    */
   private onGoodsClick(id: number): void {
-    if (this.browsedGoodsIds.indexOf(id) < 0) {
-      this.browsedGoodsIds = [...this.browsedGoodsIds, id]
-    }
-    if (this.browsedGoodsIds.length < 3 || this.claimingBrowse) {
-      promptAction.showToast({ message: `已浏览 ${this.browsedGoodsIds.length}/3 个商品` })
-      return
-    }
+    if (this.claimingBrowse) return
     this.claimingBrowse = true
-    HomeApi.claimBrowseReward().then((res: ResponseVO<TaskRewardVO>) => {
-      this.claimingBrowse = false
-      if (res.code === 200 && res.data.reward > 0) {
-        this.coinCount = res.data.coinCount
-        promptAction.showToast({ message: `浏览任务 +${res.data.reward}金币，余额 ${res.data.coinCount}` })
-      } else {
-        promptAction.showToast({ message: res.msg || '领奖失败，请稍后重试' })
+    // 先上报后端留下浏览凭证，后端返回当天真实的浏览商品数
+    HomeApi.recordView(id).then((viewRes: ResponseVO<GoodsViewVO>) => {
+      if (viewRes.code !== 200 || !viewRes.data) {
+        this.claimingBrowse = false
+        promptAction.showToast({ message: viewRes.msg || '浏览记录失败，请重试' })
+        return
       }
+      const viewedCount: number = viewRes.data.viewedCount
+      // 用真实计数重建本地列表（只用于进度条显示，后端不依赖它）
+      this.browsedGoodsIds = new Array<number>(viewedCount).fill(0).map((_: number, i: number) => i + 1)
+      if (viewedCount < 3) {
+        this.claimingBrowse = false
+        promptAction.showToast({ message: `已浏览 ${viewedCount}/3 个商品` })
+        return
+      }
+      // 够 3 个不同商品才领奖，后端会再次校验凭证，端侧自证不再算数
+      HomeApi.claimBrowseReward().then((res: ResponseVO<TaskRewardVO>) => {
+        this.claimingBrowse = false
+        if (res.code === 200 && res.data && res.data.reward > 0) {
+          this.coinCount = res.data.coinCount
+          promptAction.showToast({ message: `浏览任务 +${res.data.reward}金币，余额 ${res.data.coinCount}` })
+        } else {
+          promptAction.showToast({ message: res.msg || '领奖失败，请稍后重试' })
+        }
+      }).catch(() => {
+        this.claimingBrowse = false
+        promptAction.showToast({ message: '领奖失败，请检查网络' })
+      })
     }).catch(() => {
       this.claimingBrowse = false
-      promptAction.showToast({ message: '领奖失败，请检查网络' })
+      promptAction.showToast({ message: '浏览记录失败，请检查网络' })
     })
   }
 
@@ -137,62 +156,10 @@ export struct Home {
     }
   }
 
-  @Builder
-  pageMap(name: string) {
-    if (name === 'MoreEquipment') {
-      NavDestination() {
-        MoreEquipment()
-      }
-      .title('更多装备')
-      .margin({top:45})
-    } else if (name === 'MoreDynamic') {
-      NavDestination() {
-        MoreDynamic()
-      }
-      .title('更多动态')
-      .margin({top:45})
-    }
-    else if (name === 'SunshineRun') {
-      NavDestination() {
-        SunshineRun()
-      }
-      .title('阳光跑')
-      .margin({top:45})
-    } else if (name === 'CampusRun') {
-      NavDestination() {
-        CampusRun()
-      }
-      .title('校园跑')
-      .margin({top:45})
-    // } else if (name === 'CheckIn') {
-    //   NavDestination() {
-    //     CheckIn()
-    //   }
-    //   .title('连续打卡')
-    //   .margin({top:45})
-    } else if (name === 'Ranking') {
-      NavDestination() {
-        Ranking()
-      }
-      .title('排行榜')
-      .margin({top:45})
-    } else if (name === 'ShoeHall') {
-      NavDestination() {
-        ShoeHall()
-      }
-      .title('跑鞋堂')
-      .margin({top:45})
-    } else if (name === 'SportCredit') {
-      NavDestination() {
-        SportCredit()
-      }
-      .title('体育学分')
-      .margin({top:45})
-    }
-  }
+  // [HMRouter] 原 pageMap/NavDestination 已移除：@HMRouter 页面内不允许嵌 NavDestination。
+  // 子页面各自 @HMRouter 注册，跳转统一走 MainPage 的 HMNavigation(mainNavId)。
 
   build() {
-    Navigation(this.pageStack){
       Scroll() {
         Column({ space: 16 }) {
 
@@ -391,7 +358,7 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              this.pageStack.pushPath({ name: 'SunshineRun' })
+              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'SunshineRun' })
             })
 
             // 2. 校园跑
@@ -409,7 +376,7 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              this.pageStack.pushPath({ name: 'CampusRun' })
+              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'CampusRun' })
             })
 
             // 3. 连续打卡
@@ -427,7 +394,6 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              // this.pageStack.pushPath({ name: 'CheckIn' })
               HMRouterMgr.push({
                 pageUrl: 'DakaPage',
                 param: {
@@ -452,7 +418,7 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              this.pageStack.pushPath({ name: 'Ranking' })
+              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'Ranking' })
             })
 
             // 5. 跑鞋堂
@@ -470,7 +436,7 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              this.pageStack.pushPath({ name: 'ShoeHall' })
+              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'ShoeHall' })
             })
 
             // 6. 体育学分
@@ -488,7 +454,7 @@ export struct Home {
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              this.pageStack.pushPath({ name: 'SportCredit' })
+              HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'SportCredit' })
             })
 
           }
@@ -523,7 +489,7 @@ export struct Home {
                 .fontColor(HomeStyle.secondary)
                 .onClick(() => {
                   console.info('点击了更多装备')
-                  this.pageStack.pushPath({ name: 'MoreEquipment' })
+                  HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'MoreEquipment' })
                 })
             }
 
@@ -560,7 +526,7 @@ export struct Home {
                 .fontSize(11)
                 .fontColor(HomeStyle.secondary)
                 .onClick(() => {
-                  this.pageStack.pushPath({ name: 'MoreDynamic' })
+                  HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'MoreDynamic' })
                 })
             }
             .width('100%')
@@ -607,9 +573,6 @@ export struct Home {
       .width('100%')
       .height('100%')
       .backgroundColor(HomeStyle.pageBg)
-    }
-    .navDestination(this.pageMap)
-    .mode(NavigationMode.Stack)
   }
 
   // 今日装备

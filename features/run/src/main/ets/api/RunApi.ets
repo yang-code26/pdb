@@ -31,6 +31,83 @@ const EMPTY_RESULT: RunRewardResult = {
   reward: 0, coinCount: 0, runRecordId: 0, taskRecordId: 0, distanceKm: 0, paceSec: 0
 }
 
+/** GET /run/rule —— 当前生效规则，端侧不再写死 2km / 240~600 */
+export interface RunRuleVO {
+  paceMinSec: number
+  paceMaxSec: number
+  dailyTargetKm: number
+  minDistanceKm: number
+  coinAward: number
+  effectiveDate: string
+}
+
+/** GET /run/records —— 历史记录项 */
+export interface RunRecordVO {
+  id: number
+  runDate: string
+  distanceKm: number
+  durationSec: number
+  paceSec: number
+  isValid: boolean
+  coinAward: number
+  createTime: string
+}
+
+/** GET /run/records 回包（游标分页） */
+export interface RunRecordPage {
+  list: RunRecordVO[]
+  hasMore: boolean
+  nextCursor: number
+}
+
+/** GET /run/summary —— 统计汇总 */
+export interface RunSummaryVO {
+  totalRuns: number
+  validRuns: number
+  totalKm: number
+  bestPaceSec: number
+  monthKm: number
+  todayKm: number
+}
+
+interface PlainResp<T> {
+  code: number
+  msg: string
+  data: T
+}
+
+async function getRun<T>(path: string): Promise<PlainResp<T>> {
+  try {
+    const res: AxiosResponse<PlainResp<T>> = await axios.get<PlainResp<T>>(
+      `${BASE_URL}${path}`,
+      { headers: { 'authorization': currentStudentId() } }
+    )
+    return res.data as PlainResp<T>
+  } catch (err) {
+    console.error(`[RunApi] GET ${path} 失败：${JSON.stringify(err)}`)
+    return { code: -1, msg: '网络错误', data: null as T }
+  }
+}
+
+/** 当前生效规则；失败返回 null，调用方用本地默认值兜底 */
+export async function fetchRule(): Promise<RunRuleVO | null> {
+  const res = await getRun<RunRuleVO>('/run/rule')
+  return res.code === 0 ? res.data : null
+}
+
+/** 历史记录（第一页，默认 20 条） */
+export async function fetchRecords(cursor: number = 0, size: number = 20): Promise<RunRecordPage> {
+  const c: number = cursor > 0 ? cursor : Number.MAX_SAFE_INTEGER
+  const res = await getRun<RunRecordPage>(`/run/records?cursor=${c}&size=${size}`)
+  return res.code === 0 && res.data ? res.data : { list: [], hasMore: false, nextCursor: 0 }
+}
+
+/** 统计汇总 */
+export async function fetchSummary(): Promise<RunSummaryVO | null> {
+  const res = await getRun<RunSummaryVO>('/run/summary')
+  return res.code === 0 ? res.data : null
+}
+
 function currentStudentId(): string {
   try {
     const token: string = PreferencesUtil.getSync('token', '') as string
