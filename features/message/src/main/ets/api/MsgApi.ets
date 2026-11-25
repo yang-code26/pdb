@@ -163,6 +163,21 @@ export async function findList(type: number, page: number): Promise<ListResp> {
   }
 }
 
+/** GET /findSummary —— 首页分类预览：每个分类取最新一条（不受列表分页影响） */
+export async function findSummary(): Promise<ListResp> {
+  try {
+    const res: AxiosResponse<ListResp> = await axios.get<ListResp>(
+      `${MSG_PATH}/findSummary`,
+      { params: { student_id: currentStudentId() } }
+    )
+    return res.data as ListResp
+  } catch (err) {
+    // 首页每 30 秒刷一次，失败不弹 Toast，交给调用方回退到旧方案
+    console.error(`[MsgApi] 读取消息摘要失败：${JSON.stringify(err)}`)
+    return { code: -1, msg: '网络错误', data: [] }
+  }
+}
+
 /** GET /findNotice —— 体育部官方公告（student_id=0 广播） */
 export async function findNotice(): Promise<NoticeResp> {
   try {
@@ -223,4 +238,31 @@ export async function remove(id: number): Promise<boolean> {
     notifyFail('删除消息', err as Object)
     return false
   }
+}
+
+/**
+ * 底部导航「闪信」角标：静默拉一次未读总数并写入 AppStorage。
+ * 与页面内的轮询区分开：这里失败不弹 Toast，避免后端没起时每 15 秒骚扰一次。
+ * 由 MainPage 定时调用，所以在任何 Tab 页面都能看到新增未读数。
+ */
+export async function refreshUnreadBadge(): Promise<number> {
+  try {
+    await ensureStudentId()
+    const res: AxiosResponse<UnreadResp> = await axios.get<UnreadResp>(
+      `${MSG_PATH}/findUnread`,
+      {
+        params: { student_id: currentStudentId() },
+        connectTimeout: 5000,
+        readTimeout: 5000
+      }
+    )
+    if (res.data.code === 0 && res.data.data) {
+      const total: number = Number(res.data.data.unread) || 0
+      AppStorage.setOrCreate<number>('msgUnreadTotal', total)
+      return total
+    }
+  } catch (err) {
+    console.error('[MsgApi] 角标刷新失败，保留上一次数值')
+  }
+  return -1
 }

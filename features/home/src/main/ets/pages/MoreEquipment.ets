@@ -1,5 +1,5 @@
 import { HomeApi, GoodsVO } from '../api/HomeApi'
-import { HMRouter } from '@hadss/hmrouter'
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 
 // [HMRouter] 原由 Home 内部 NavDestination 承载，现改为全局路由注册
 @HMRouter({ pageUrl: 'MoreEquipment' })
@@ -11,6 +11,8 @@ export struct MoreEquipment {
   @Local isLoading: boolean = false
   // 错误提示
   @Local errorMessage: string = ''
+  // 沉浸式全屏顶部安全区，统一从 EntryAbility 读取
+  @Local topSafeHeight: number = AppStorage.get<number>('topSafeHeight') ?? 0
   // 获取数据库商品
   async loadGoodsList() {
     this.isLoading = true
@@ -140,7 +142,7 @@ export struct MoreEquipment {
     .padding({
       left: 16,
       right: 16,
-      top: 16,
+      top: 16 + this.topSafeHeight,
       bottom: 12
     })
     .backgroundColor('#F3F5F7')
@@ -203,5 +205,12 @@ export struct MoreEquipment {
     .padding(10)
     .backgroundColor('#FFFFFF')
     .borderRadius(14)
+    .onClick(() => {
+      HMRouterMgr.push({
+        navigationId: 'mainNavId',
+        pageUrl: 'GoodsDetailPage',
+        param: { goodsId: item.id }
+      })
+    })
   }
 }

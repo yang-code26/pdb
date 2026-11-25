@@ -2,7 +2,7 @@ import { HMNavigation } from '@hadss/hmrouter'
 import { Coin } from '@pdb/coin'
 import { Community } from '@pdb/community'
 import { Home } from '@pdb/home'
-import { ShanXinPage } from '@pdb/message'
+import { ShanXinPage, refreshUnreadBadge } from '@pdb/message'
 import { Mine } from '@pdb/mine'
 import { TabBarData, TabsInfo, Type } from '../model/TabBarModel'
 // ===== [HDS 悬浮底栏改造 BEGIN] 新增依赖；撤销时删掉本行即可 =====
@@ -36,6 +36,8 @@ struct MainPage {
   // ===== [HDS 悬浮底栏改造 BEGIN] 新增状态与能力探测，不触碰任何原有逻辑 =====
   @Local matType: hdsMaterial.MaterialType = hdsMaterial.MaterialType.IMMERSIVE
   private controller: HdsTabsController = new HdsTabsController()
+  // 闪信未读角标的全局轮询句柄（任何 Tab 下都刷新，不再依赖闪信页是否打开）
+  private badgeTimerId: number = -1
 
   aboutToAppear(): void {
     try {
@@ -45,6 +47,24 @@ struct MainPage {
       }
     } catch (e) {
       this.matType = hdsMaterial.MaterialType.NONE
+    }
+    this.startBadgePolling()
+  }
+
+  aboutToDisappear(): void {
+    if (this.badgeTimerId !== -1) {
+      clearInterval(this.badgeTimerId)
+      this.badgeTimerId = -1
+    }
+  }
+
+  /** 先立即刷一次，再每 15 秒轮询一次未读总数 */
+  private startBadgePolling(): void {
+    refreshUnreadBadge()
+    if (this.badgeTimerId === -1) {
+      this.badgeTimerId = setInterval(() => {
+        refreshUnreadBadge()
+      }, 15000)
     }
   }
   // ===== [HDS 悬浮底栏改造 END] =====
@@ -107,6 +127,8 @@ struct MainPage {
         }
         .onChange((index: number) => {
           this.currentIndex = index
+          // 切 Tab 时顺手刷一次角标，返回闪信前就能看到新数字
+          refreshUnreadBadge()
           console.log(index + '')
         })
         .barMode(BarMode.Fixed)

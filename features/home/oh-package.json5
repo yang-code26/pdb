@@ -6,6 +6,8 @@
   "author": "",
   "license": "Apache-2.0",
   "dependencies": {
-    "@pdb/network": "file:../../commons/network"
+    "@pdb/network": "file:../../commons/network",
+    "@pdb/coin": "file:../../features/coin",
+    "@pdb/community": "file:../../features/community"
   }
 }

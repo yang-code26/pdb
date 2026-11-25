@@ -2,6 +2,7 @@ import { HMRouter, HMRouterMgr } from '@hadss/hmrouter';
 import { promptAction } from '@kit.ArkUI'
 import { http } from '@kit.NetworkKit'
 import { PreferencesUtil } from '@pura/harmony-utils'
+import { CoinStore } from '@pdb/coin'
 
 const BASE_URL = 'http://10.0.2.2:8888'
 const EMPTY_PARAMS: Record<string, string> = {}
@@ -297,6 +298,8 @@ export struct PostPage{
       }
       // 发布成功：金币奖励已由后端在同一事务内发放，直接用回包显示，不再二次请求
       if (res.data && res.data.reward > 0) {
+        // 同步共享余额：首页与闪金币页立即跟随变化
+        CoinStore.connect().applyTaskReward(res.data.coinCount)
         promptAction.showToast({
           message: `发帖任务 +${res.data.reward}金币，余额 ${res.data.coinCount}`
         })

@@ -17,6 +17,7 @@ export interface GoodsVO {
   cover_url: string
   tag: string
   view_count: number
+  create_time: string
 }
 
 // // 校园动态数据结构

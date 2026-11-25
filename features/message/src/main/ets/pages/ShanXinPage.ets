@@ -1,9 +1,10 @@
 import { HMRouterMgr } from '@hadss/hmrouter';
 import { promptAction } from '@kit.ArkUI';
 import { EMPTY_MSG, EMPTY_SUMMARY, MSG_TITLES, MsgItem, NoticeResp } from '../model/MsgModel';
-import { findList, findNotice, findUnread, PAGE_SIZE, read, readAll, remove, ensureStudentId } from '../api/MsgApi';
+import { findList, findNotice, findSummary, findUnread, PAGE_SIZE, read, readAll, remove, ensureStudentId } from '../api/MsgApi';
 import { MsgListView } from '../views/MsgListView';
 import { MsgDetailPage } from './MsgDetailPage';
+import { NotReadyPage } from './NotReadyPage';
 
 const UNREAD_TOTAL_KEY: string = 'msgUnreadTotal';
 
@@ -30,6 +31,9 @@ export struct ShanXinPage {
 
   @Local showDetail: boolean = false;
   @Local curItem: MsgItem = EMPTY_MSG;
+  // 功能暂未开发的分类（成绩通知、榜单动态）：点进去只显示占位页
+  @Local showNotReady: boolean = false;
+  @Local notReadyDesc: string = '';
 
   // 30 秒拉一次未读，别人点赞/评论后角标能自己更新
   private timerId: number = -1;
@@ -92,14 +96,30 @@ export struct ShanXinPage {
   }
 
   async loadSummaries(): Promise<void> {
-    const obj = await findList(0, 1);
-    if (obj.code !== 0) {
+    // 每个分类单独取最新一条：不受「全部消息只取前 10 条」的影响
+    const obj = await findSummary();
+    if (obj.code === 0 && obj.data.length > 0) {
+      const sums: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
+        EMPTY_SUMMARY, EMPTY_SUMMARY];
+      obj.data.forEach((it: MsgItem) => {
+        const idx: number = it.type - 1;
+        if (idx >= 0 && idx < 6) {
+          sums[idx] = it.content;
+        }
+      });
+      this.summaries = sums;
+      return;
+    }
+
+    // 接口不可用时回退旧做法，保证首页不至于整块空掉
+    const fallback = await findList(0, 1);
+    if (fallback.code !== 0) {
       return;
     }
     const sums: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
       EMPTY_SUMMARY, EMPTY_SUMMARY];
     const seen: boolean[] = [false, false, false, false, false, false];
-    obj.data.forEach((it: MsgItem) => {
+    fallback.data.forEach((it: MsgItem) => {
       const idx: number = it.type - 1;
       if (idx >= 0 && idx < 6 && !seen[idx]) {
         seen[idx] = true;
@@ -142,16 +162,21 @@ export struct ShanXinPage {
     this.listLoading = true;
     this.showList = true;
     this.showDetail = false;
+
+    // 成绩通知（i=0）、榜单动态（i=5）：功能暂未开发，直接进占位页
+    if (i === 0 || i === 5) {
+      this.notReadyDesc = i === 0
+        ? '成绩通知功能还在开发中，先去看看你的跑步记录吧'
+        : '榜单动态功能还在开发中，先去看看你的跑步成绩吧';
+      this.showNotReady = true;
+      return;
+    }
+
+    this.showNotReady = false;
     this.loadList(true, false);
-    this.readAllByType();
+    // 不再进分类就整类标已读：改成点开某一条时才标已读，角标随真实阅读进度减少
   }
 
-  async readAllByType(): Promise<void> {
-    const ok: boolean = await readAll(this.type);
-    if (ok) {
-      await this.loadUnread();
-    }
-  }
 
   async loadList(showLoading: boolean, append: boolean): Promise<void> {
     if (showLoading) {
@@ -236,7 +261,19 @@ export struct ShanXinPage {
 
       if (this.showList) {
         Column() {
-          if (this.showDetail) {
+          if (this.showNotReady) {
+            NotReadyPage({
+              title: this.listTitle,
+              desc: this.notReadyDesc,
+              onBack: () => {
+                this.showNotReady = false;
+                this.showList = false;
+                this.showDetail = false;
+                this.loadUnread();
+                this.loadSummaries();
+              }
+            })
+          } else if (this.showDetail) {
             MsgDetailPage({
               item: this.curItem,
               kind: this.listTitle,
