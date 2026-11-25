@@ -1,7 +1,7 @@
 import { HMRouterMgr } from '@hadss/hmrouter';
 import { promptAction } from '@kit.ArkUI';
 import { EMPTY_MSG, EMPTY_SUMMARY, MSG_TITLES, MsgItem, NoticeResp } from '../model/MsgModel';
-import { findList, findNotice, findUnread, PAGE_SIZE, read, readAll, remove } from '../api/MsgApi';
+import { findList, findNotice, findUnread, PAGE_SIZE, read, readAll, remove, ensureStudentId } from '../api/MsgApi';
 import { MsgListView } from '../views/MsgListView';
 import { MsgDetailPage } from './MsgDetailPage';
 
@@ -31,6 +31,9 @@ export struct ShanXinPage {
   @Local showDetail: boolean = false;
   @Local curItem: MsgItem = EMPTY_MSG;
 
+  // 30 秒拉一次未读，别人点赞/评论后角标能自己更新
+  private timerId: number = -1;
+
   icons: Resource[] = [
     $r('app.media.ic_flag_24'),
     $r('app.media.ic_like_24'),
@@ -41,9 +44,33 @@ export struct ShanXinPage {
   ];
 
   aboutToAppear(): void {
-    this.loadUnread();
-    this.loadSummaries();
-    this.loadNotice();
+    this.initPage();
+    this.startAutoRefresh();
+  }
+
+  aboutToDisappear(): void {
+    if (this.timerId !== -1) {
+      clearInterval(this.timerId);
+      this.timerId = -1;
+    }
+  }
+
+  async initPage(): Promise<void> {
+    // 先用登录 token 换到真实 student_id，再拉消息
+    await ensureStudentId();
+    await this.loadUnread();
+    await this.loadSummaries();
+    await this.loadNotice();
+  }
+
+  startAutoRefresh(): void {
+    if (this.timerId !== -1) {
+      return;
+    }
+    this.timerId = setInterval(() => {
+      this.loadUnread();
+      this.loadSummaries();
+    }, 30000);
   }
 
   async loadUnread(): Promise<void> {
@@ -51,12 +78,12 @@ export struct ShanXinPage {
     if (obj.code === 0) {
       this.homeFailed = false;
       this.unreads = [
-        obj.data.byType['1'],
-        obj.data.byType['2'],
-        obj.data.byType['3'],
-        obj.data.byType['4'],
-        obj.data.byType['5'],
-        obj.data.byType['6']
+        Number(obj.data.byType['1'] || 0),
+        Number(obj.data.byType['2'] || 0),
+        Number(obj.data.byType['3'] || 0),
+        Number(obj.data.byType['4'] || 0),
+        Number(obj.data.byType['5'] || 0),
+        Number(obj.data.byType['6'] || 0)
       ];
       AppStorage.setOrCreate<number>(UNREAD_TOTAL_KEY, obj.data.unread);
     } else {
@@ -149,9 +176,9 @@ export struct ShanXinPage {
 
   refreshList(): void {
     this.page = 1;
-    this.items = [];
     this.hasMore = true;
     this.refreshing = true;
+    // 先不清空 items，等接口成功后再替换，避免下拉时列表闪空
     this.loadList(false, false);
   }
 
@@ -178,7 +205,7 @@ export struct ShanXinPage {
   openRef(item: MsgItem): void {
     let pageUrl: string = '';
     if (item.ref_type === 1) {
-      pageUrl = 'MinePage';
+      pageUrl = 'FindPage';
     } else if (item.ref_type === 2) {
       pageUrl = 'coinPage';
     } else if (item.ref_type === 3) {
