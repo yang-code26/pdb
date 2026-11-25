@@ -9,10 +9,10 @@ import { CoinBalance, CoinLog, CoinTask, PrizeView, EMPTY_BALANCE } from '../mod
  */
 @ObservedV2
 export class CoinStore {
-  @Trace coinCount: number = 111; // 金币余额（= 后端 SUM(amount)）
-  @Trace dataParam: number = 2; // 连续打卡天数（后端计算）
-  @Trace leftTimes: number = 1; // 今日寻宝剩余次数
-  @Trace currency: string = '1.11'; // 换算元 = coinCount/100
+  @Trace coinCount: number = 0; // 金币余额（= 后端 SUM(amount)），首次渲染不写死数字
+  @Trace dataParam: number = 0; // 连续打卡天数（后端计算）
+  @Trace leftTimes: number = 0; // 今日寻宝剩余次数
+  @Trace currency: string = '0.00'; // 换算元 = coinCount/100
   @Trace lastDate: string = ''; // 本地缓存日期
   @Trace lastCheckDate: string = ''; // 上次打卡日期
   @Trace checkedToday: boolean = false; // 今天是否已打卡，驱动按钮状态
@@ -20,8 +20,8 @@ export class CoinStore {
   @Trace tasks: CoinTask[] = []; // 任务列表
   @Trace loadFailed: boolean = false; // 最近一次拉取是否失败
 
-  /** 从后端拉取首屏数据，成功后覆盖本地字段（页面绑定字段不变） */
-  async loadFromServer(): Promise<void> {
+  /** 只刷新余额：首页等非金币页进入时同步同一份服务端余额 */
+  async refreshBalance(): Promise<void> {
     const resp = await CoinApi.findBalance();
     if (resp.code === 0 && resp.data !== undefined) {
       this.applyBalance(resp.data);
@@ -29,6 +29,11 @@ export class CoinStore {
     } else {
       this.loadFailed = true;
     }
+  }
+
+  /** 从后端拉取首屏数据，成功后覆盖本地字段（页面绑定字段不变） */
+  async loadFromServer(): Promise<void> {
+    await this.refreshBalance();
     const taskResp = await CoinApi.findTasks();
     if (taskResp.code === 0 && taskResp.data !== undefined) {
       this.tasks = taskResp.data.list;
@@ -43,6 +48,15 @@ export class CoinStore {
     this.leftTimes = data.leftTimes;
     this.checkedToday = data.checkedToday;
     this.recentLogs = data.recentLogs;
+  }
+
+  /**
+   * 用后端任务事务回包里的新余额回填。
+   * 首页浏览领奖、跑步领奖、发帖领奖共用此入口，保证所有页面读到同一份余额。
+   */
+  applyTaskReward(coinCount: number): void {
+    this.coinCount = coinCount;
+    this.currency = (coinCount / 100).toFixed(2);
   }
 
   /** 拉取失败时的安全兜底 */

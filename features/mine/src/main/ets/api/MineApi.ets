@@ -2,6 +2,7 @@ import { axiosUtil, ResponseVO } from '@pdb/network'
 
 export interface ProfileVO {
   id: number
+  user_id?: string
   phoneNumber: string
   avatar: string
   nickName: string

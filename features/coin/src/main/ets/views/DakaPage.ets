@@ -16,6 +16,8 @@ export struct DakaPage {
   @Local dataArr:number[] = [1,2,3,4,5,6,7]
   // @Local dakaParams:dakaObj = {dataParam:0,coinCount:0}
   @Local store: CoinStore = CoinStore.connect()
+  // 沉浸式全屏顶部安全区，统一从 EntryAbility 读取
+  @Local topSafeHeight: number = AppStorage.get<number>('topSafeHeight') ?? 0
 
   aboutToAppear(): void {
     // 进入页面先同步服务端最新天数/余额/今日状态
@@ -162,10 +164,11 @@ export struct DakaPage {
      })
      .backgroundBlurStyle(BlurStyle.Thin)
    }
-   .padding({
-     left:15,
-     right:15
-   })
+  .padding({
+    left:15,
+    right:15,
+    top: this.topSafeHeight
+  })
 
  }
 }

@@ -4,6 +4,9 @@ import { HMRouter } from '@hadss/hmrouter'
 @HMRouter({ pageUrl: 'SunshineRun' })
 @ComponentV2
 export struct SunshineRun {
+  // 沉浸式全屏下统一从 EntryAbility 读取顶部安全区，避免标题被状态栏/挖孔遮挡
+  @Local topSafeHeight: number = AppStorage.get<number>('topSafeHeight') ?? 0
+
   build() {
     Column({ space: 16 }) {
       Text('阳光跑')
@@ -17,7 +20,12 @@ export struct SunshineRun {
     }
     .width('100%')
     .height('100%')
-    .padding(20)
+    .padding({
+      left: 20,
+      right: 20,
+      bottom: 20,
+      top: 20 + this.topSafeHeight
+    })
     .backgroundColor('#F4F7F9')
 
   }
