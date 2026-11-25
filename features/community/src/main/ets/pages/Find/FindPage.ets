@@ -94,7 +94,7 @@ export struct FindPage {
 
       // 悬浮发帖按钮（右下角）
       PostFloatButton()
-        .margin({ right: 24, bottom: 30 })
+        .margin({ right: 24, bottom: 100 })
     }
     .width('100%')
     .height('100%')

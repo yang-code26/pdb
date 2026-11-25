@@ -805,6 +805,7 @@ export struct DetailsPage {
       }, (item: CommentDTO) => item.id)
     }
     .width('100%')
+    .justifyContent(FlexAlign.Start)
     .backgroundColor(Color.White)
   }
 
@@ -816,29 +817,33 @@ export struct DetailsPage {
         }
 
         Scroll(this.scroller) {
-          if (this.loading) {
-            Column() {
-              LoadingProgress().color('#0A59F7').width(40).height(40)
-              Text('加载中...').fontSize(13).fontColor('#999999').margin({ top: 12 })
+          // 固定一个顶部对齐的内容容器：避免加载态/错误态的固定高度、
+          // 居中对齐在切换到正文分支后被复用，导致作者栏下方出现大块留白
+          Column() {
+            if (this.loading) {
+              Column() {
+                LoadingProgress().color('#0A59F7').width(40).height(40)
+                Text('加载中...').fontSize(13).fontColor('#999999').margin({ top: 12 })
+              }
+              .width('100%')
+              .padding({ top: 96, bottom: 96 })
+            } else if (this.errorMsg.length > 0) {
+              Column() {
+                Text(this.errorMsg)
+                  .fontSize(14).fontColor('#999999')
+                  .onClick(() => this.loadData())
+                Text('点击重试')
+                  .fontSize(13).fontColor('#2F6FB5').margin({ top: 8 })
+                  .onClick(() => this.loadData())
+              }
+              .width('100%')
+              .padding({ top: 96, bottom: 96 })
+            } else if (this.post) {
+              this.Content(this.post)
             }
-            .width('100%')
-            .height(300)
-            .justifyContent(FlexAlign.Center)
-          } else if (this.errorMsg.length > 0) {
-            Column() {
-              Text(this.errorMsg)
-                .fontSize(14).fontColor('#999999')
-                .onClick(() => this.loadData())
-              Text('点击重试')
-                .fontSize(13).fontColor('#2F6FB5').margin({ top: 8 })
-                .onClick(() => this.loadData())
-            }
-            .width('100%')
-            .height(300)
-            .justifyContent(FlexAlign.Center)
-          } else if (this.post) {
-            this.Content(this.post)
           }
+          .width('100%')
+          .justifyContent(FlexAlign.Start)
         }
         .layoutWeight(1)
         .scrollBar(BarState.Off)
