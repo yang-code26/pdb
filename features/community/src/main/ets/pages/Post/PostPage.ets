@@ -115,7 +115,6 @@ export struct PostPage{
   // 后端 channel 枚举：1跑步日记 2约跑搭子 3装备 4求助 5其他；发布页 Tab 顺序与之不同，需显式映射
   tabToChannel: number[] = [1, 5, 2, 3, 4];
   types: string[] = ['记录打卡', '装备晒单', '约跑召集', '跑姿交流'];
-  tabsController: TabsController = new TabsController();
 
   // 由选中的 Tab 索引换算成后端 channel 值
   private channelOf(tabIndex: number): number {
@@ -167,93 +166,116 @@ export struct PostPage{
 
   @Builder
   NavBar(){
-    Row(){
-      Text('‹').fontSize(28).fontColor('#2E3136').width(32).height(32).margin({left:20}).margin({top:25,left:30})
-        .onClick(() => {HMRouterMgr.replace({navigationId:'mainNavId',pageUrl:'FindPage'})})
-      Text('发布').fontSize(17).fontColor('#1F2329').margin({left:110,top:2}).margin({top:30}).textAlign(TextAlign.Center).margin({top:25,left:60})
-    }.width('100%').height(44).backgroundColor('#F4F6F8')
+    Stack({ alignContent: Alignment.Center }) {
+      Text('发布').fontSize(17).fontColor('#1F2329').fontWeight(FontWeight.Medium)
+      Row() {
+        Text('‹').fontSize(30).fontColor('#2E3136').width(44).height(44)
+          .textAlign(TextAlign.Center)
+          .onClick(() => { HMRouterMgr.replace({ navigationId: 'mainNavId', pageUrl: 'FindPage' }) })
+      }.width('100%').padding({ left: 10 }).justifyContent(FlexAlign.Start)
+    }.width('100%').height(48).backgroundColor('#F4F6F8')
   }
 
   @Builder
   TabBarItem(label: string, index: number){
     Column(){
-      Text(label).fontSize(14).fontColor(this.selectedChannel === index ? '#1C2A3A' : '#A6AAB1').fontWeight(this.selectedChannel === index ? FontWeight.Medium : FontWeight.Normal).textAlign(TextAlign.Center)
+      Text(label).fontSize(14).fontColor(this.selectedChannel === index ? '#1C2A3A' : '#A6AAB1')
+        .fontWeight(this.selectedChannel === index ? FontWeight.Medium : FontWeight.Normal)
+        .textAlign(TextAlign.Center)
       if(this.selectedChannel === index){
-        Row().width(26).height(2).margin({top: 4}).backgroundColor('#B23A2E').borderRadius(1)
+        Row().width(24).height(2).margin({top: 6}).backgroundColor('#B23A2E').borderRadius(1)
       }else{
-        Row().width(26).height(6)
+        Row().width(24).height(6)
       }
-    }.width('100%').height(38).justifyContent(FlexAlign.Center)
-    .onClick(() => { this.selectedChannel = index })
+    }.layoutWeight(1).height(40).justifyContent(FlexAlign.Center)
+    .onClick(() => {
+      this.currentTabIndex = index
+      this.selectedChannel = index
+    })
   }
 
   @Builder
   TypeChips(){
     Scroll(){
-      Row({space: 10}){
+      Row({ space: 10 }){
         ForEach(this.types,(type: string, index: number) => {
           Row(){
-            Text(type).fontSize(12).fontColor(index === this.selectedTag ? '#FFFFFF' : '#666B73').fontWeight(index === this.selectedTag ? FontWeight.Medium : FontWeight.Normal).margin({top:10,left:10,right:10})
-          }.height(32).padding({left: 15,right: 15}).borderRadius(16).backgroundColor(index === this.selectedTag ? '#183A5C' : '#FFFFFF').border({width: 1,color: index === this.selectedTag ? '#183A5C' : '#E4E6E9'})
-          .onClick(() => { this.selectedTag = index })
+            Text(type).fontSize(12)
+              .fontColor(index === this.selectedTag ? '#FFFFFF' : '#666B73')
+              .fontWeight(index === this.selectedTag ? FontWeight.Medium : FontWeight.Normal)
+              .textAlign(TextAlign.Center)
+          }.height(34).padding({ left: 16, right: 16 }).borderRadius(17)
+            .backgroundColor(index === this.selectedTag ? '#183A5C' : '#FFFFFF')
+            .border({ width: 1, color: index === this.selectedTag ? '#183A5C' : '#E4E6E9' })
+            .onClick(() => { this.selectedTag = index })
         }, (type: string) => type)
       }
-    }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%').padding({ left: 18, right: 18 })
+    }.scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off).width('100%')
   }
 
   @Builder
   TitleInput(){
-    TextInput({placeholder: '输入标题', text: this.title}).width('100%').height(50).padding({left: 16, right: 16}).fontSize(13).placeholderColor('#A8ACB2').backgroundColor(Color.White)
-      .border({width: 1, color: '#E4E6E9',radius: 12})
+    TextInput({ placeholder: '输入标题', text: this.title })
+      .width('100%').height(48).padding({ left: 14, right: 14 })
+      .fontSize(13).placeholderColor('#A8ACB2').backgroundColor(Color.White)
+      .border({ width: 1, color: '#E4E6E9', radius: 12 })
       .onChange((value: string) => { this.title = value })
   }
 
   @Builder
   ContentInput(){
-    Stack({alignContent: Alignment.BottomEnd}){
-      TextArea({placeholder: '输入你的想法...', text: this.content}).width('100%').height(168).padding({left: 16, right: 16, top: 14, bottom: 24}).fontSize(13).placeholderColor('#A8ACB2').backgroundColor(Color.White)
-        .border({width: 1, color: '#E4E6E9',radius: 12})
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      TextArea({ placeholder: '输入你的想法...', text: this.content })
+        .width('100%').height(180).padding({ left: 14, right: 14, top: 14, bottom: 30 })
+        .fontSize(13).placeholderColor('#A8ACB2').backgroundColor(Color.White)
+        .border({ width: 1, color: '#E4E6E9', radius: 12 })
         .maxLength(500)
         .onChange((value: string) => { this.content = value })
-      Text(this.content.length + ' / 500').fontSize(11).fontColor('#B5B8BD').margin({ right: 14, bottom: 10 })
-    }.width('100%').height(168)
+      Text(this.content.length + ' / 500').fontSize(11).fontColor('#B5B8BD')
+        .margin({ right: 12, bottom: 10 })
+    }.width('100%').height(180)
   }
 
   @Builder
   ImagePicker(){
     Column(){
-      Text('+').fontSize(24).fontColor('#8B9098').fontWeight(FontWeight.Lighter)
-      Text('图片').fontSize(11).fontColor('#8B9098').margin({top: 5})
-    }.width(104).height(104).justifyContent(FlexAlign.Center).backgroundColor('#F8F9FA').border({width: 1,style:BorderStyle.Dashed,color: '#C8CDD3', radius: 12})
+      Text('+').fontSize(26).fontColor('#8B9098').fontWeight(FontWeight.Lighter)
+      Text('图片').fontSize(11).fontColor('#8B9098').margin({ top: 6 })
+    }.width(100).height(100).justifyContent(FlexAlign.Center)
+      .backgroundColor('#F8F9FA')
+      .border({ width: 1, style: BorderStyle.Dashed, color: '#C8CDD3', radius: 12 })
   }
 
   @Builder
   ChannelSelector(){
     Column(){
       Row(){
-        Text('选择频道').fontSize(13).fontColor('#33383F').fontWeight(FontWeight.Medium).margin({left:10,right:120})
+        Text('选择频道').fontSize(13).fontColor('#33383F').fontWeight(FontWeight.Medium)
         Text('选择合适话题获得更多推荐 >').fontSize(11).fontColor('#A6AAB1')
-      }.width('100%').height(34)
+          .layoutWeight(1).textAlign(TextAlign.End)
+      }.width('100%').height(32).alignItems(VerticalAlign.Center)
 
-      Row().width('100%').height(1).backgroundColor('#E9EBED').margin({top:3,bottom: 16})
-    }
-    .width('100%')
+      Row().width('100%').height(1).backgroundColor('#E9EBED').margin({ top: 10, bottom: 14 })
+    }.width('100%')
   }
 
   @Builder
   BottomActions(){
-    Row({ space: 16 }){
+    Row({ space: 12 }){
       Row(){
         Text('存草稿').fontSize(14).fontColor('#4D535B').fontWeight(FontWeight.Medium)
-      }.width('38%').height(46).justifyContent(FlexAlign.Center).backgroundColor(Color.White).border({width:1,color:'#E4E6E9',radius: 23 })
-      .onClick(() => { this.saveDraft() })
+      }.layoutWeight(1).height(46).justifyContent(FlexAlign.Center)
+        .backgroundColor(Color.White).border({ width: 1, color: '#E4E6E9', radius: 23 })
+        .onClick(() => { this.saveDraft() })
 
       Row(){
-        Text('➤').fontSize(14).fontColor(Color.White).margin({right: 7})
+        Text('➤').fontSize(14).fontColor(Color.White).margin({ right: 6 })
         Text('发布创作').fontSize(14).fontColor(Color.White).fontWeight(FontWeight.Medium)
-      }.width('60%').height(46).justifyContent(FlexAlign.Center).backgroundColor('#C34E2C').borderRadius(23).shadow({ radius: 12, color: '#3AC34E2C', offsetX: 0, offsetY: 5 })
-      .onClick(() => { this.publish() })
-    }.width('100%').padding({left: 18,right: 18})
+      }.layoutWeight(1.4).height(46).justifyContent(FlexAlign.Center)
+        .backgroundColor('#C34E2C').borderRadius(23)
+        .shadow({ radius: 12, color: '#3AC34E2C', offsetX: 0, offsetY: 5 })
+        .onClick(() => { this.publish() })
+    }.width('100%')
   }
 
   // 存草稿：频道/标签允许为空，原样保存，下次进来可继续编辑
@@ -337,35 +359,26 @@ export struct PostPage{
   PublishForm(){
     Scroll(){
       Column(){
-        Text('请选择日记类型').fontSize(13).fontColor('#6B7078').width('100%').margin({bottom: 16}).padding({left: 18}).margin({bottom:-40})
+        Text('请选择日记类型').fontSize(13).fontColor('#6B7078').width('100%').margin({ bottom: 8 })
         this.TypeChips()
-        Column(){
-          this.TitleInput()
-          this.ContentInput()
-          this.ImagePicker()
-        }.width('100%').padding({left: 18,right: 18})
-        Column(){
-          this.ChannelSelector()
-        }.width('100%').padding({left: 18,right: 18}).margin({top:18})
-        this.BottomActions()
-        Row().width('100%').height(28)
-      }.width('100%')
-    }.scrollBar(BarState.Off).width('100%').height('100%').backgroundColor('#F4F6F8')
+        Column() { this.TitleInput() }.width('100%').margin({ top: 12 })
+        Column() { this.ContentInput() }.width('100%').margin({ top: 10 })
+        Column() { this.ImagePicker() }.width('100%').margin({ top: 12, bottom: 18 })
+        Column() { this.ChannelSelector() }.width('100%')
+        Column() { this.BottomActions() }.width('100%').margin({ top: 16 })
+        Row().width('100%').height(180)
+      }.width('100%').padding({ left: 18, right: 18, top: 6, bottom: 12 })
+    }.scrollBar(BarState.Off).align(Alignment.TopStart).width('100%').height('100%').backgroundColor('#F4F6F8')
   }
   build(){
     Column(){
       this.NavBar()
-      Tabs({barPosition:BarPosition.Start,controller: this.tabsController }) {
+      Row(){
         ForEach(this.tabs, (tab: string, index: number) => {
-          TabContent(){
-            this.PublishForm()
-          }.tabBar(this.TabBarItem(tab, index)).backgroundColor('#F4F6F8')
+          this.TabBarItem(tab, index)
         }, (tab: string) => tab)
-      }.barMode(BarMode.Fixed).barWidth('100%').barHeight(38).layoutWeight(1).margin({top:30})
-      .onChange((index: number) => {
-        this.currentTabIndex = index;
-        this.selectedChannel = index;
-      }).backgroundColor('#F4F6F8')
+      }.width('100%').height(40).backgroundColor('#F4F6F8')
+      Column(){ this.PublishForm() }.layoutWeight(1).width('100%')
     }.width('100%').height('100%').backgroundColor('#F4F6F8')
   }
 }
