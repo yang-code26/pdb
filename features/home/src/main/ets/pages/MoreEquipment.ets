@@ -1,5 +1,5 @@
 import { HomeApi, GoodsVO } from '../api/HomeApi'
-import { HMRouter } from '@hadss/hmrouter'
+import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 
 // [HMRouter] 原由 Home 内部 NavDestination 承载，现改为全局路由注册
 @HMRouter({ pageUrl: 'MoreEquipment' })
@@ -205,5 +205,12 @@ export struct MoreEquipment {
     .padding(10)
     .backgroundColor('#FFFFFF')
     .borderRadius(14)
+    .onClick(() => {
+      HMRouterMgr.push({
+        navigationId: 'mainNavId',
+        pageUrl: 'GoodsDetailPage',
+        param: { goodsId: item.id }
+      })
+    })
   }
 }

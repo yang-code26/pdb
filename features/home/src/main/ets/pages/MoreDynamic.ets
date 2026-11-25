@@ -29,7 +29,7 @@ export struct MoreDynamic {
     this.loadPosts()
   }
 
-  /** 复用社区模块导出的 fetchPostList，保持与本校页同一条数据链路 */
+  //复用社区模块导出的 fetchPostList，保持与本校页同一条数据链路
   async loadPosts(): Promise<void> {
     this.loading = true
     this.errorMsg = ''

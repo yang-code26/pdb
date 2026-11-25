@@ -2,11 +2,22 @@ import { HomeStyle } from '../views/shouye_xfy_style'
 import { promptAction } from '@kit.ArkUI'
 import { axiosUtil, ResponseVO } from '@pdb/network'
 import { CoinStore } from '@pdb/coin'
+import { fetchPostList, coverImage, CHANNEL_NAME, PostListVO } from '@pdb/community'
 import { HomeApi, GoodsVO ,BannerVO, TaskRewardVO, GoodsViewVO} from '../api/HomeApi'
 // [HMRouter] 7 个子页面已改为独立 @HMRouter 路由，不再由 Home 内部 import 承载
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 import { IBestButton, IBestCountTo, IBestDivider, IBestRollingText } from "@ibestservices/ibest-ui"
 // import { DakaPage } from '../../../../../coin/src/main/ets/views/DakaPage'
+
+// 「操场新鲜事」卡片数据：复用本校 /post/list 的 PostListVO 映射而来
+interface HomeNewsItem {
+  id: string
+  image: Resource
+  title: string
+  desc: string
+  author: string
+}
+
 @HMRouter({pageUrl:'Home'})
 @ComponentV2
 export struct Home {
@@ -17,7 +28,9 @@ export struct Home {
   @Local store: CoinStore = CoinStore.connect()
   @Local browsedGoodsIds: number[] = []       // 今日已浏览商品 id（去重）
   private claimingBrowse: boolean = false     // 领奖请求在途，防重复提交
-  // @Local newsList: NewsVO[] = []
+  @Local newsList: HomeNewsItem[] = []          // 操场新鲜事：取最新 2 条动态
+  @Local newsLoading: boolean = true
+  @Local newsError: string = ''
 
   /** 进页面先从后端回显今日浏览进度，避免换设备/重启后丢失本地计数 */
   async loadViewProgress() {
@@ -29,6 +42,29 @@ export struct Home {
     } catch (err) {
       console.error('[Home] 读取浏览进度失败', JSON.stringify(err))
     }
+  }
+
+  /** 操场新鲜事：复用社区模块的 /post/list，取最新 2 条，失败时展示可重试状态 */
+  async loadNews() {
+    this.newsLoading = true
+    this.newsError = ''
+    const res = await fetchPostList()
+    if (res.code === 0) {
+      this.newsList = res.data.map((vo: PostListVO): HomeNewsItem => {
+        const channel: string = vo.channel >= 1 && vo.channel <= 5 ? CHANNEL_NAME[vo.channel] : '动态'
+        return {
+          id: vo.id.toString(),
+          image: coverImage(vo.coverUrl, vo.id),
+          title: vo.content.length > 16 ? vo.content.slice(0, 16) + '…' : vo.content,
+          desc: `${channel} · ${vo.viewCount}浏览`,
+          author: vo.authorName
+        }
+      })
+    } else {
+      this.newsList = []
+      this.newsError = res.msg || '动态加载失败'
+    }
+    this.newsLoading = false
   }
 
   async loadGoodsList() {
@@ -67,6 +103,7 @@ export struct Home {
     this.loadGoodsList()
     this.loadBanner()
     this.loadViewProgress()
+    this.loadNews()
     // 页面刷新时从服务端重拉余额，覆盖本地缓存，保证与闪金币页一致
     this.store.refreshBalance()
   }
@@ -125,18 +162,6 @@ export struct Home {
       'gear_sneakers.jpg': $r('app.media.gear_sneakers')
     }
     return imageMap[imageName] ?? $r('app.media.library')
-  }
-
-  getNewsImage(imageUrl: string): Resource {
-    const imageName = imageUrl.split('/').pop() ?? ''
-
-    const imageMap: Record<string, Resource> = {
-      'track_outdoor.jpg': $r('app.media.stand_blue'),
-      'gear_sneakers.jpg': $r('app.media.gear_sneakers'),
-      'library.jpg': $r('app.media.library')
-    }
-
-    return imageMap[imageName] ?? $r('app.media.gear_sneakers')
   }
 
   private bannerTimer: number = -1
@@ -526,33 +551,44 @@ export struct Home {
             }
             .width('100%')
 
-            Row({ space: 10 }) {
-              this.NewsCard(
-                '清晨六点的操场',
-                '今天也要坚持跑步',
-                '小跑者 · 128浏览',
-                'assets/features/home/track_outdoor.jpg'
-              )
-
-              this.NewsCard(
-                '和朋友一起打卡',
-                '校园跑的快乐时光',
-                '运动少年 · 86浏览',
-                'assets/features/home/gear_sneakers.jpg'
-              )
+            if (this.newsLoading) {
+              Row() {
+                Text('动态加载中...')
+                  .fontSize(12)
+                  .fontColor(HomeStyle.muted)
+              }
+              .width('100%')
+              .height(120)
+              .justifyContent(FlexAlign.Center)
+            } else if (this.newsError !== '') {
+              Row() {
+                Text('动态加载失败，点击重试')
+                  .fontSize(12)
+                  .fontColor(HomeStyle.secondary)
+                  .onClick(() => {
+                    this.loadNews()
+                  })
+              }
+              .width('100%')
+              .height(120)
+              .justifyContent(FlexAlign.Center)
+            } else if (this.newsList.length === 0) {
+              Row() {
+                Text('暂无动态，快来发布第一条吧')
+                  .fontSize(12)
+                  .fontColor(HomeStyle.muted)
+              }
+              .width('100%')
+              .height(120)
+              .justifyContent(FlexAlign.Center)
+            } else {
+              Row({ space: 10 }) {
+                ForEach(this.newsList.slice(0, 2), (item: HomeNewsItem) => {
+                  this.NewsCard(item)
+                }, (item: HomeNewsItem) => item.id)
+              }
+              .width('100%')
             }
-            .width('100%')
-            // Row({ space: 10 }) {
-            //   ForEach(this.newsList.slice(0, 2), (item: NewsVO) => {
-            //     this.NewsCard(
-            //       item.title,
-            //       item.description,
-            //       item.author,
-            //       item.cover_url
-            //     )
-            //   }, (item: NewsVO) => item.id.toString())
-            // }
-            // .width('100%')
           }
           .width('100%')
 
@@ -621,37 +657,39 @@ export struct Home {
     .padding(8)
     .backgroundColor(HomeStyle.white)
     .borderRadius(HomeStyle.cardRadius)
-    // 点击商品 = 浏览一次，累计 3 个不同商品领任务金币
-    .onClick(() => { this.onGoodsClick(id) })
+    // 点击商品：保留原有浏览任务上报，同时打开对应商品详情
+    .onClick(() => {
+      this.onGoodsClick(id)
+      HMRouterMgr.push({
+        navigationId: 'mainNavId',
+        pageUrl: 'GoodsDetailPage',
+        param: { goodsId: id }
+      })
+    })
   }
 
   // 校园动态卡片
   @Builder
-  NewsCard(
-    title: string,
-    description: string,
-    author: string,
-    imageUrl: string
-  ) {
+  NewsCard(item: HomeNewsItem) {
     Column({ space: 7 }) {
-      Image(this.getNewsImage(imageUrl))
+      Image(item.image)
         .width('100%')
         .height(90)
         .objectFit(ImageFit.Cover)
         .borderRadius(HomeStyle.smallRadius)
 
-      Text(title)
+      Text(item.title)
         .fontSize(12)
         .fontWeight(FontWeight.Medium)
         .fontColor(HomeStyle.title)
         .maxLines(1)
 
-      Text(description)
+      Text(item.desc)
         .fontSize(10)
         .fontColor(HomeStyle.secondary)
         .maxLines(1)
 
-      Text(author)
+      Text(item.author)
         .fontSize(9)
         .fontColor(HomeStyle.muted)
     }
@@ -659,5 +697,12 @@ export struct Home {
     .padding(8)
     .backgroundColor(HomeStyle.pageBg)
     .borderRadius(HomeStyle.cardRadius)
+    .onClick(() => {
+      HMRouterMgr.push({
+        navigationId: 'mainNavId',
+        pageUrl: 'DetailsPage',
+        param: { postId: item.id }
+      })
+    })
   }
 }
