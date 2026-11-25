@@ -79,22 +79,28 @@ struct MainPage {
         HdsTabs({ index: this.currentIndex, controller: this.controller }) {
           ForEach(TabsInfo, (tabInfo: TabBarData, index: number) => {
             TabContent() {
-
-              if (index == Type.Home) {
-                Home()
+              // ===== [底部留白] 内容整体上移，避开悬浮底栏 BEGIN =====
+              Column() {
+                if (index == Type.Home) {
+                  Home()
+                }
+                else if (index == Type.Community) {
+                  Community()
+                }
+                else if (index == Type.Coin) {
+                  Coin()
+                }
+                else if (index == Type.Message) {
+                  ShanXinPage()
+                }
+                else if (index == Type.Mine) {
+                  Mine()
+                }
               }
-              else if (index == Type.Community) {
-                Community()
-              }
-              else if (index == Type.Coin) {
-                Coin()
-              }
-              else if (index == Type.Message) {
-                ShanXinPage()
-              }
-              else if (index == Type.Mine) {
-                Mine()
-              }
+              .width('100%')
+              .height('100%')
+              .padding({ bottom: 90 })
+              // ===== [底部留白] 内容整体上移，避开悬浮底栏 END =====
             }
             .tabBar(this.tabBarBuilder(tabInfo))
           }, (tabInfo: TabBarData) => tabInfo.id.toString())

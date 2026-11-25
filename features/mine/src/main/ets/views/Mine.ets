@@ -21,6 +21,13 @@ interface MinePostInfo {
   views: string,
   likes: string
 }
+
+interface MinePostRouteParam {
+  img: Resource,
+  title: string,
+  views: string,
+  likes: string
+}
 @HMRouter({pageUrl:'MinePage'})
 // @Entry
 @ComponentV2
@@ -78,9 +85,9 @@ export struct Mine {
         if (result.data.nickName !== undefined && result.data.nickName.length > 0) {
           this.currentName = result.data.nickName
         }
-        // id 用接口返回的用户 id 显示（不再是 token）
-        if (result.data.id > 0) {
-          this.currentId = String(result.data.id)
+        // 显示 8 位 user_id（由后端按手机号稳定生成，同一账号每次登录都一致）
+        if (result.data.user_id !== undefined && result.data.user_id.length > 0) {
+          this.currentId = result.data.user_id
         }
       }
     } catch (err) {
@@ -186,6 +193,19 @@ export struct Mine {
     .backgroundColor('#FFFFFF')
     .borderRadius(14)
     .border({ width: 1, color: '#EEF1F5' })
+    .onClick(() => {
+      const param: MinePostRouteParam = {
+        img: item.img,
+        title: item.title,
+        views: item.views,
+        likes: item.likes
+      }
+      HMRouterMgr.push({
+        navigationId: 'mainNavId',
+        pageUrl: 'MinePostDetailPage',
+        param: param
+      })
+    })
   }
 
   @Builder
