@@ -22,9 +22,6 @@ export default class EntryAbility extends UIAbility {
       AMapPrivacyAgreeStatus.DidAgree,    // 用户已同意
       this.context
     )
-
-
-
     HMRouterMgr.init({
       context: this.context
     })
@@ -70,9 +67,6 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
-
-      // 在此处初始化组件库!!!
-      // 在此处初始化组件库!!!
       // 在此处初始化组件库!!!
       IBestInit(windowStage, this.context)
     });

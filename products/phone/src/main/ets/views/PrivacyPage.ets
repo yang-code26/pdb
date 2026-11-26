@@ -89,7 +89,7 @@ export struct PrivacyPage {
           pageUrl: 'LoginPage'
         })
       })
-        .position({right:20, bottom: 15 })
+      .position({right:20, bottom: 15 })
       .backgroundColor('#54000000')
     }
     .width('100%')

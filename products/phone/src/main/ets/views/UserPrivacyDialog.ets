@@ -68,7 +68,7 @@ export struct UserPrivacyDialog{
             .backgroundColor(Color.Red)
           Button('不同意')
             .onClick(async () => {
-              await PreferencesUtil.putSync('privacy', false)
+              await PreferencesUtil.put('privacy', false)
               let context = getContext(this) as common.UIAbilityContext
               context.terminateSelf()
             })
