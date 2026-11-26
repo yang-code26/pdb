@@ -1,7 +1,4 @@
-/**
- * 闪信分类占位页：功能暂未开发时使用（榜单动态、成绩通知）。
- * 只属于消息模块，不改动任何其他模块的页面与路由。
- */
+
 @ComponentV2
 export struct NotReadyPage {
   @Param title: string = ''
