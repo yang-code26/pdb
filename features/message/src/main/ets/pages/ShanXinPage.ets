@@ -31,11 +31,9 @@ export struct ShanXinPage {
 
   @Local showDetail: boolean = false;
   @Local curItem: MsgItem = EMPTY_MSG;
-  // 功能暂未开发的分类（成绩通知、榜单动态）：点进去只显示占位页
   @Local showNotReady: boolean = false;
   @Local notReadyDesc: string = '';
 
-  // 30 秒拉一次未读，别人点赞/评论后角标能自己更新
   private timerId: number = -1;
 
   icons: Resource[] = [
@@ -60,7 +58,6 @@ export struct ShanXinPage {
   }
 
   async initPage(): Promise<void> {
-    // 先用登录 token 换到真实 student_id，再拉消息
     await ensureStudentId();
     await this.loadUnread();
     await this.loadSummaries();
@@ -96,7 +93,6 @@ export struct ShanXinPage {
   }
 
   async loadSummaries(): Promise<void> {
-    // 每个分类单独取最新一条：不受「全部消息只取前 10 条」的影响
     const obj = await findSummary();
     if (obj.code === 0 && obj.data.length > 0) {
       const sums: string[] = [EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY, EMPTY_SUMMARY,
@@ -111,7 +107,6 @@ export struct ShanXinPage {
       return;
     }
 
-    // 接口不可用时回退旧做法，保证首页不至于整块空掉
     const fallback = await findList(0, 1);
     if (fallback.code !== 0) {
       return;
@@ -163,7 +158,6 @@ export struct ShanXinPage {
     this.showList = true;
     this.showDetail = false;
 
-    // 成绩通知（i=0）、榜单动态（i=5）：功能暂未开发，直接进占位页
     if (i === 0 || i === 5) {
       this.notReadyDesc = i === 0
         ? '成绩通知功能还在开发中，先去看看你的跑步记录吧'
@@ -174,7 +168,6 @@ export struct ShanXinPage {
 
     this.showNotReady = false;
     this.loadList(true, false);
-    // 不再进分类就整类标已读：改成点开某一条时才标已读，角标随真实阅读进度减少
   }
 
 
@@ -203,7 +196,6 @@ export struct ShanXinPage {
     this.page = 1;
     this.hasMore = true;
     this.refreshing = true;
-    // 先不清空 items，等接口成功后再替换，避免下拉时列表闪空
     this.loadList(false, false);
   }
 
@@ -226,7 +218,6 @@ export struct ShanXinPage {
     }
   }
 
-  /** 按 ref_type 跳到对应业务页：1=动态/社区，2=金币/寻宝，3=成绩/跑团 */
   openRef(item: MsgItem): void {
     let pageUrl: string = '';
     if (item.ref_type === 1) {
@@ -242,8 +233,6 @@ export struct ShanXinPage {
     }
     HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: pageUrl });
   }
-
-  /** 删除消息：成功后回到列表并刷新未读数 */
   async deleteItem(item: MsgItem): Promise<void> {
     const ok: boolean = await remove(item.id);
     if (!ok) {
@@ -457,9 +446,7 @@ export struct ShanXinPage {
     }
     .width('100%')
     .height('100%')
-    // 背景色放到最外层，整屏统一，不留分界线
     .backgroundColor('#EEF1F4')
-    // 全屏沉浸式下内容会顶到状态栏，整体下移避开时间那一条
     .padding({ top: 40 })
   }
 }
