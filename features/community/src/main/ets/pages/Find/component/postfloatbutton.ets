@@ -24,6 +24,7 @@ export default struct PostFloatButton {
     .borderRadius(100)
     .shadow({ radius: 20, color: '#44000000', offsetX: 0, offsetY: 9 })
     .onClick(() => {
+      // 发帖入口：push 到 PostPage（返回时 PostPage 里用 pop 回 MainPage）
       HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: 'PostPage' })
     })
   }

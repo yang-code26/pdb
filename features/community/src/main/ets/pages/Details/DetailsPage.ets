@@ -4,25 +4,19 @@ import { http } from '@kit.NetworkKit'
 import { HMRouter, HMRouterMgr } from '@hadss/hmrouter'
 import { PreferencesUtil } from '@pura/harmony-utils'
 
-const BASE_URL = 'http://10.0.2.2:8888'
+const BASE_URL: string = 'http://10.0.2.2:8888'
+const CHANNEL_NAME: string[] = ['', '跑步日记', '约跑搭子', '装备', '求助', '其他']
 
-export class RoutePath {
-  static readonly HOME: string = 'HomePage'
-  static readonly POST_DETAIL: string = 'DetailsPage'
-  static readonly SHARE: string = 'SharePage'
-  static readonly COMMENT_LIST: string = 'CommentListPage'
-  static readonly USER_PROFILE: string = 'UserProfilePage'
-  static readonly TOPIC: string = 'TopicPage'
+interface DetailRouteParam {
+  postId: string
 }
 
-interface DetailRouteParam { postId: string }
-interface ShareRouteParam { postId: string; title: string }
-interface CommentListRouteParam { postId: string }
-interface ProfileRouteParam { authorId: string; authorName: string }
-interface TopicRouteParam { topic: string }
-interface ApiResponse<T> { code: number; msg: string; data: T }
-// 后端点赞/收藏接口返回 data: { active, count }
-interface InteractionResult { active: boolean; count: number }
+interface ApiResponse<T> {
+  code: number
+  msg: string
+  data: T
+}
+
 interface PostVO {
   id: number
   studentId: number
@@ -48,57 +42,31 @@ interface CommentVO {
   createTime: string
 }
 
-const CHANNEL_NAME: string[] = ['', '跑步日记', '约跑搭子', '装备', '求助', '其他']
-
-function coverImages(coverUrl: string): ResourceStr[] {
-  if (coverUrl.length === 0) {
-    return []
-  }
-  const parts: string[] = coverUrl.split('/')
-  const fileName: string = parts[parts.length - 1]
-  if (fileName.length === 0) {
-    return []
-  }
-  const images: ResourceStr[] = [$rawfile(fileName)]
-  return images
+interface InteractionVO {
+  liked: boolean
+  favorited: boolean
+  likeCount: number
+  favoriteCount: number
 }
 
-function displayTime(iso: string): string {
-  if (iso.length < 16) {
-    return iso
-  }
-  return iso.substring(5, 10).replace('-', '/') + ' ' + iso.substring(11, 16)
+interface InteractionResult {
+  active: boolean
+  count: number
 }
 
-function mapPostVO(vo: PostVO): PostDTO {
-  const channelName: string = vo.channel >= 1 && vo.channel <= 5 ? CHANNEL_NAME[vo.channel] : '动态'
-  const dto: PostDTO = {
-    id: vo.id.toString(),
-    authorId: vo.studentId.toString(),
-    authorName: vo.authorName,
-    avatarText: vo.authorName.length > 0 ? vo.authorName.substring(0, 1) : '跑',
-    grade: channelName + ' · ' + vo.viewCount + '浏览',
-    content: vo.content,
-    images: coverImages(vo.coverUrl),
-    topic: channelName,
-    likeCount: vo.likeCount,
-    commentCount: vo.commentCount,
-    favoriteCount: 0,
-    isLiked: false,
-    isFavorited: false
-  }
-  return dto
+interface LikeBody {
+  postId: string
+  liked: boolean
 }
 
-function mapCommentVO(vo: CommentVO): CommentDTO {
-  const dto: CommentDTO = {
-    id: vo.id.toString(),
-    avatarText: vo.authorName.length > 0 ? vo.authorName.substring(0, 1) : '友',
-    name: vo.authorName,
-    time: displayTime(vo.createTime),
-    content: vo.content
-  }
-  return dto
+interface FavoriteBody {
+  postId: string
+  favorited: boolean
+}
+
+interface CommentBody {
+  postId: string
+  content: string
 }
 
 interface PostDTO {
@@ -106,10 +74,11 @@ interface PostDTO {
   authorId: string
   authorName: string
   avatarText: string
-  grade: string
+  channelName: string
   content: string
-  images: ResourceStr[]
-  topic: string
+  cover: ResourceStr | null
+  time: string
+  viewCount: number
   likeCount: number
   commentCount: number
   favoriteCount: number
@@ -125,21 +94,8 @@ interface CommentDTO {
   content: string
 }
 
-const EMPTY_PARAMS: Record<string, string> = {}
-
-// 后端互动状态：{ code, msg, data: { liked, favorited, likeCount, favoriteCount } }
-interface InteractionVO {
-  liked: boolean
-  favorited: boolean
-  likeCount: number
-  favoriteCount: number
-}
-// 互动请求体（ArkTS 对象字面量需显式类型）
-interface LikeBody { postId: string; liked: boolean }
-interface FavoriteBody { postId: string; favorited: boolean }
-interface CommentBody { postId: string; content: string }
-
-export interface DetailBackData {
+// 返回列表时带回最新互动数据（列表可据此局部更新，暂不强制使用）
+interface DetailBackData {
   postId: string
   likeCount: number
   commentCount: number
@@ -147,28 +103,79 @@ export interface DetailBackData {
   isFavorited: boolean
 }
 
+function displayTime(raw: string): string {
+  if (raw.length < 16) {
+    return raw
+  }
+  return raw.substring(5, 10).replace('-', '/') + ' ' + raw.substring(11, 16)
+}
+
+function coverOf(coverUrl: string): ResourceStr | null {
+  if (coverUrl.length === 0) {
+    return null
+  }
+  const parts: string[] = coverUrl.split('/')
+  const fileName: string = parts[parts.length - 1]
+  return fileName.length > 0 ? $rawfile(fileName) : null
+}
+
+function toPostDTO(vo: PostVO): PostDTO {
+  const channelName: string = vo.channel >= 1 && vo.channel <= 5 ? CHANNEL_NAME[vo.channel] : '动态'
+  const dto: PostDTO = {
+    id: vo.id.toString(),
+    authorId: vo.studentId.toString(),
+    authorName: vo.authorName.length > 0 ? vo.authorName : ('跑友' + vo.studentId),
+    avatarText: vo.authorName.length > 0 ? vo.authorName.substring(0, 1) : '跑',
+    channelName: channelName,
+    content: vo.content,
+    cover: coverOf(vo.coverUrl),
+    time: displayTime(vo.createTime),
+    viewCount: vo.viewCount,
+    likeCount: vo.likeCount,
+    commentCount: vo.commentCount,
+    favoriteCount: 0,
+    isLiked: false,
+    isFavorited: false
+  }
+  return dto
+}
+
+function toCommentDTO(vo: CommentVO): CommentDTO {
+  const dto: CommentDTO = {
+    id: vo.id.toString(),
+    avatarText: vo.authorName.length > 0 ? vo.authorName.substring(0, 1) : '友',
+    name: vo.authorName,
+    time: displayTime(vo.createTime),
+    content: vo.content
+  }
+  return dto
+}
+
 class ApiClient {
-  private static buildQuery(params: Record<string, string>): string {
-    const keys = Object.keys(params)
-    if (keys.length === 0) {
+  private static token(): string {
+    try {
+      return PreferencesUtil.getSync('token', '') as string
+    } catch (err) {
       return ''
     }
-    const pairs = keys.map((key: string) => {
-      return encodeURIComponent(key) + '=' + encodeURIComponent(params[key])
-    })
-    return '?' + pairs.join('&')
   }
 
-  static async get<T>(path: string, params: Record<string, string> = EMPTY_PARAMS): Promise<T> {
+  private static headers(): Record<string, string> {
+    const header: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'authorization': ApiClient.token()
+    }
+    return header
+  }
+
+  static async get<T>(path: string, query: string): Promise<T> {
     const client = http.createHttp()
     try {
-      const token: string = PreferencesUtil.getSync('token', '') as string
-      const header: Record<string, string> = { 'Content-Type': 'application/json', 'authorization': token }
-      const response = await client.request(BASE_URL + path + ApiClient.buildQuery(params), {
+      const response = await client.request(BASE_URL + path + query, {
         method: http.RequestMethod.GET,
-        header: header,
+        header: ApiClient.headers(),
         expectDataType: http.HttpDataType.STRING,
-        connectTimeout: 10000,
+        connectTimeout: 6000,
         readTimeout: 10000
       })
       return JSON.parse(response.result as string) as T
@@ -180,14 +187,12 @@ class ApiClient {
   static async post<T>(path: string, body: object): Promise<T> {
     const client = http.createHttp()
     try {
-      const token: string = PreferencesUtil.getSync('token', '') as string
-      const header: Record<string, string> = { 'Content-Type': 'application/json', 'authorization': token }
       const response = await client.request(BASE_URL + path, {
         method: http.RequestMethod.POST,
-        header: header,
+        header: ApiClient.headers(),
         extraData: body,
         expectDataType: http.HttpDataType.STRING,
-        connectTimeout: 10000,
+        connectTimeout: 6000,
         readTimeout: 10000
       })
       return JSON.parse(response.result as string) as T
@@ -199,28 +204,36 @@ class ApiClient {
 
 class PostRepository {
   static async fetchPost(postId: string): Promise<PostDTO> {
-    const params: Record<string, string> = { 'id': postId }
-    const res = await ApiClient.get<ApiResponse<PostVO>>('/post/detail', params)
+    const res = await ApiClient.get<ApiResponse<PostVO>>('/post/detail', '?id=' + encodeURIComponent(postId))
     if (res.code !== 0 || !res.data) {
-      throw new Error(res.msg || '获取帖子失败')
+      throw new Error(res.msg.length > 0 ? res.msg : '帖子不存在或已删除')
     }
-    return mapPostVO(res.data)
+    return toPostDTO(res.data)
   }
 
   static async fetchComments(postId: string): Promise<CommentDTO[]> {
-    const params: Record<string, string> = { 'postId': postId }
-    const res = await ApiClient.get<ApiResponse<CommentVO[]>>('/post/comments', params)
+    const res = await ApiClient.get<ApiResponse<CommentVO[]>>('/post/comments',
+      '?postId=' + encodeURIComponent(postId))
     if (res.code !== 0) {
-      throw new Error(res.msg || '获取评论失败')
+      throw new Error(res.msg.length > 0 ? res.msg : '评论加载失败')
     }
-    return res.data.map((vo: CommentVO): CommentDTO => mapCommentVO(vo))
+    return res.data.map((vo: CommentVO): CommentDTO => toCommentDTO(vo))
+  }
+
+  static async fetchInteraction(postId: string): Promise<InteractionVO> {
+    const res = await ApiClient.get<ApiResponse<InteractionVO>>('/post/interaction',
+      '?postId=' + encodeURIComponent(postId))
+    if (res.code !== 0 || !res.data) {
+      throw new Error(res.msg.length > 0 ? res.msg : '互动状态加载失败')
+    }
+    return res.data
   }
 
   static async setLike(postId: string, liked: boolean): Promise<InteractionResult> {
     const body: LikeBody = { postId: postId, liked: liked }
     const res = await ApiClient.post<ApiResponse<InteractionResult>>('/post/like', body)
     if (res.code !== 0 || !res.data) {
-      throw new Error(res.msg || '点赞失败')
+      throw new Error(res.msg.length > 0 ? res.msg : '点赞失败')
     }
     return res.data
   }
@@ -229,639 +242,666 @@ class PostRepository {
     const body: FavoriteBody = { postId: postId, favorited: favorited }
     const res = await ApiClient.post<ApiResponse<InteractionResult>>('/post/favorite', body)
     if (res.code !== 0 || !res.data) {
-      throw new Error(res.msg || '收藏失败')
-    }
-    return res.data
-  }
-
-  // 进详情页时读取当前用户的点赞/收藏状态与计数
-  static async fetchInteraction(postId: string): Promise<InteractionVO> {
-    const params: Record<string, string> = { 'postId': postId }
-    const res = await ApiClient.get<ApiResponse<InteractionVO>>('/post/interaction', params)
-    if (res.code !== 0 || !res.data) {
-      throw new Error(res.msg || '获取互动状态失败')
+      throw new Error(res.msg.length > 0 ? res.msg : '收藏失败')
     }
     return res.data
   }
 
   static async addComment(postId: string, content: string): Promise<CommentDTO> {
-    // 写库：后端插 ljh_comment 并重算 comment_count，返回带作者昵称的完整评论
     const body: CommentBody = { postId: postId, content: content }
     const res = await ApiClient.post<ApiResponse<CommentVO>>('/post/comment', body)
     if (res.code !== 0 || !res.data) {
-      throw new Error(res.msg || '评论失败')
+      throw new Error(res.msg.length > 0 ? res.msg : '评论失败')
     }
-    return mapCommentVO(res.data)
+    return toCommentDTO(res.data)
   }
 }
 
 @HMRouter({ pageUrl: 'DetailsPage' })
-@Entry
 @ComponentV2
 export struct DetailsPage {
+  // 兼容两种传参：HMRouter 的 param 与直接构造时传入的 @Param
   @Param postId: string = ''
-  @Event onBackData: (data: DetailBackData) => void = () => {}
-
-  @Local routePostId: string = ''
-
+  @Local resolvedId: string = ''
   @Local post: PostDTO | null = null
   @Local comments: CommentDTO[] = []
   @Local loading: boolean = true
+  @Local commentsLoading: boolean = true
   @Local errorMsg: string = ''
 
   @Local isFollowed: boolean = false
   @Local inputText: string = ''
   @Local posting: boolean = false
   @Local isInputFocused: boolean = false
-
-  @Local pressedIndex: number = -1
-  @Local previewIndex: number = -1
-  @Local zoomScale: number = 1
-
-  @Local topSafeHeight: number = 0
+  @Local likeBusy: boolean = false
+  @Local favBusy: boolean = false
+  @Local previewVisible: boolean = false
+  @Local topSafe: number = 0
 
   private scroller: Scroller = new Scroller()
-  private swiperController: SwiperController = new SwiperController()
-  private keyboardWindow: window.Window | undefined = undefined
-  private keyboardCallback: ((height: number) => void) | undefined = undefined
-
-  private getPostId(): string {
-    return this.routePostId.length > 0 ? this.routePostId : this.postId
-  }
+  private retryTimer: number = -1
 
   aboutToAppear(): void {
-    const param = HMRouterMgr.getCurrentParam() as DetailRouteParam | null
-    if (param && param.postId) {
-      this.routePostId = param.postId
-    }
+    this.topSafe = this.readSafeTop()
+    this.syncSafeTop()
     this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE)
-    this.registerKeyboardListener()
-    this.loadData()
+
+    const id: string = this.resolveId()
+    if (id.length > 0) {
+      this.loadAll()
+      return
+    }
+    // 路由参数偶尔会晚一帧就绪，这里补一次；仍取不到才报错，避免白屏
+    this.retryTimer = setTimeout(() => {
+      if (this.resolveId().length > 0) {
+        this.loadAll()
+      } else {
+        this.loading = false
+        this.commentsLoading = false
+        this.errorMsg = '没有拿到帖子信息，请返回列表重新进入'
+      }
+    }, 200)
   }
 
   aboutToDisappear(): void {
-    if (this.keyboardWindow && this.keyboardCallback) {
-      this.keyboardWindow.off('keyboardHeightChange', this.keyboardCallback)
+    if (this.retryTimer !== -1) {
+      clearTimeout(this.retryTimer)
+      this.retryTimer = -1
     }
   }
 
-  private registerKeyboardListener(): void {
+  private resolveId(): string {
+    if (this.resolvedId.length > 0) {
+      return this.resolvedId
+    }
+    if (this.postId.length > 0) {
+      this.resolvedId = this.postId
+      return this.resolvedId
+    }
+    try {
+      const param = HMRouterMgr.getCurrentParam() as DetailRouteParam | null
+      if (param && param.postId) {
+        this.resolvedId = param.postId.toString()
+      }
+    } catch (err) {
+      console.error('[PostDetail] read route param failed: ' + JSON.stringify(err))
+    }
+    return this.resolvedId
+  }
+
+  private readSafeTop(): number {
+    const stored: number | undefined = AppStorage.get<number>('topSafeHeight')
+    return stored !== undefined && stored > 0 ? stored : 0
+  }
+
+  // EntryAbility 里已经算过一次；这里再兜一层，保证从预览器/热重启进来也不会被状态栏遮住
+  private syncSafeTop(): void {
     try {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext
-      const self = this
       window.getLastWindow(ctx).then((win: window.Window) => {
-        self.keyboardWindow = win
         try {
-          const avoidArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
-          const raw: number = px2vp(avoidArea.topRect.height)
-          self.topSafeHeight = raw > 0 && raw < 80 ? raw : 0
-        } catch (e) {
-          self.topSafeHeight = 0
-        }
-        const callback: (height: number) => void = (height: number): void => {
-          if (height > 0 && self.comments.length > 0) {
-            self.scroller.scrollEdge(Edge.Bottom)
+          const area = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+          const height: number = px2vp(area.topRect.height)
+          if (height > 0 && height < 100 && this.topSafe === 0) {
+            this.topSafe = height
           }
+        } catch (err) {
+          console.error('[PostDetail] avoid area failed: ' + JSON.stringify(err))
         }
-        self.keyboardCallback = callback
-        win.on('keyboardHeightChange', callback)
       })
     } catch (err) {
-      console.error(`[PostDetail] keyboard listener failed: ${JSON.stringify(err)}`)
+      console.error('[PostDetail] sync safe top failed: ' + JSON.stringify(err))
     }
   }
 
-  async loadData(): Promise<void> {
+  private toast(msg: string): void {
+    try {
+      promptAction.showToast({ message: msg })
+    } catch (err) {
+      console.error('[PostDetail] toast failed: ' + JSON.stringify(err))
+    }
+  }
+
+  private async loadAll(): Promise<void> {
+    const id: string = this.resolveId()
     this.loading = true
     this.errorMsg = ''
+    this.commentsLoading = true
     try {
-      const post = await PostRepository.fetchPost(this.getPostId())
-      const comments = await PostRepository.fetchComments(this.getPostId())
-      // 读取当前用户的点赞/收藏状态并回显（失败则保留帖子接口返回的默认计数）
-      try {
-        const interaction = await PostRepository.fetchInteraction(this.getPostId())
-        const merged: PostDTO = {
-          id: post.id,
-          authorId: post.authorId,
-          authorName: post.authorName,
-          avatarText: post.avatarText,
-          grade: post.grade,
-          content: post.content,
-          images: post.images,
-          topic: post.topic,
-          likeCount: interaction.likeCount,
-          commentCount: post.commentCount,
-          favoriteCount: interaction.favoriteCount,
-          isLiked: interaction.liked,
-          isFavorited: interaction.favorited
-        }
-        this.post = merged
-      } catch (e) {
-        this.post = post
-      }
-      this.comments = comments
-    } catch (err) {
-      this.errorMsg = '加载失败，请检查后端服务是否启动'
-    } finally {
+      const post: PostDTO = await PostRepository.fetchPost(id)
+      this.post = post
       this.loading = false
+      // 正文先出来，评论与互动状态各自加载，互不阻塞
+      this.loadComments(id)
+      this.loadInteraction(id)
+    } catch (err) {
+      const e = err as Error
+      this.loading = false
+      this.commentsLoading = false
+      this.errorMsg = e.message && e.message.length > 0 ? e.message : '内容加载失败'
     }
   }
 
-  async toggleLike(): Promise<void> {
-    const oldPost = this.post
-    if (!oldPost) {
+  private async loadComments(id: string): Promise<void> {
+    try {
+      const list: CommentDTO[] = await PostRepository.fetchComments(id)
+      this.comments = list
+    } catch (err) {
+      console.error('[PostDetail] comments failed: ' + JSON.stringify(err))
+    } finally {
+      this.commentsLoading = false
+    }
+  }
+
+  private async loadInteraction(id: string): Promise<void> {
+    try {
+      const data: InteractionVO = await PostRepository.fetchInteraction(id)
+      const current: PostDTO | null = this.post
+      if (!current) {
+        return
+      }
+      this.post = {
+        id: current.id,
+        authorId: current.authorId,
+        authorName: current.authorName,
+        avatarText: current.avatarText,
+        channelName: current.channelName,
+        content: current.content,
+        cover: current.cover,
+        time: current.time,
+        viewCount: current.viewCount,
+        likeCount: data.likeCount,
+        commentCount: current.commentCount,
+        favoriteCount: data.favoriteCount,
+        isLiked: data.liked,
+        isFavorited: data.favorited
+      }
+    } catch (err) {
+      // 未登录 / 接口异常都只影响按钮回显，不影响正文
+      console.error('[PostDetail] interaction failed: ' + JSON.stringify(err))
+    }
+  }
+
+  private async toggleLike(): Promise<void> {
+    const current: PostDTO | null = this.post
+    if (!current || this.likeBusy) {
       return
     }
-    const nextLiked = !oldPost.isLiked
-    // 乐观更新：先切 UI，反应即时
-    const optimistic: PostDTO = {
-      id: oldPost.id,
-      authorId: oldPost.authorId,
-      authorName: oldPost.authorName,
-      avatarText: oldPost.avatarText,
-      grade: oldPost.grade,
-      content: oldPost.content,
-      images: oldPost.images,
-      topic: oldPost.topic,
-      likeCount: oldPost.likeCount + (nextLiked ? 1 : -1),
-      commentCount: oldPost.commentCount,
-      favoriteCount: oldPost.favoriteCount,
-      isLiked: nextLiked,
-      isFavorited: oldPost.isFavorited
+    const next: boolean = !current.isLiked
+    this.likeBusy = true
+    this.post = {
+      id: current.id, authorId: current.authorId, authorName: current.authorName,
+      avatarText: current.avatarText, channelName: current.channelName, content: current.content,
+      cover: current.cover, time: current.time, viewCount: current.viewCount,
+      likeCount: current.likeCount + (next ? 1 : -1), commentCount: current.commentCount,
+      favoriteCount: current.favoriteCount, isLiked: next, isFavorited: current.isFavorited
     }
-    this.post = optimistic
     try {
-      const result = await PostRepository.setLike(this.getPostId(), nextLiked)
-      // 用后端权威计数与状态覆盖，避免多端不一致
-      const confirmed: PostDTO = {
-        id: optimistic.id,
-        authorId: optimistic.authorId,
-        authorName: optimistic.authorName,
-        avatarText: optimistic.avatarText,
-        grade: optimistic.grade,
-        content: optimistic.content,
-        images: optimistic.images,
-        topic: optimistic.topic,
-        likeCount: result.count,
-        commentCount: optimistic.commentCount,
-        favoriteCount: optimistic.favoriteCount,
-        isLiked: result.active,
-        isFavorited: optimistic.isFavorited
+      const result: InteractionResult = await PostRepository.setLike(current.id, next)
+      this.post = {
+        id: current.id, authorId: current.authorId, authorName: current.authorName,
+        avatarText: current.avatarText, channelName: current.channelName, content: current.content,
+        cover: current.cover, time: current.time, viewCount: current.viewCount,
+        likeCount: result.count, commentCount: current.commentCount,
+        favoriteCount: current.favoriteCount, isLiked: result.active, isFavorited: current.isFavorited
       }
-      this.post = confirmed
-      promptAction.showToast({ message: result.active ? '点赞成功' : '已取消点赞' })
     } catch (err) {
-      this.post = oldPost
-      promptAction.showToast({ message: '点赞失败，请重试' })
+      this.post = current
+      this.toast((err as Error).message)
+    } finally {
+      this.likeBusy = false
     }
   }
 
-  async toggleFavorite(): Promise<void> {
-    const oldPost = this.post
-    if (!oldPost) {
+  private async toggleFavorite(): Promise<void> {
+    const current: PostDTO | null = this.post
+    if (!current || this.favBusy) {
       return
     }
-    const nextFav = !oldPost.isFavorited
-    const optimistic: PostDTO = {
-      id: oldPost.id,
-      authorId: oldPost.authorId,
-      authorName: oldPost.authorName,
-      avatarText: oldPost.avatarText,
-      grade: oldPost.grade,
-      content: oldPost.content,
-      images: oldPost.images,
-      topic: oldPost.topic,
-      likeCount: oldPost.likeCount,
-      commentCount: oldPost.commentCount,
-      favoriteCount: oldPost.favoriteCount + (nextFav ? 1 : -1),
-      isLiked: oldPost.isLiked,
-      isFavorited: nextFav
+    const next: boolean = !current.isFavorited
+    this.favBusy = true
+    this.post = {
+      id: current.id, authorId: current.authorId, authorName: current.authorName,
+      avatarText: current.avatarText, channelName: current.channelName, content: current.content,
+      cover: current.cover, time: current.time, viewCount: current.viewCount,
+      likeCount: current.likeCount, commentCount: current.commentCount,
+      favoriteCount: current.favoriteCount + (next ? 1 : -1),
+      isLiked: current.isLiked, isFavorited: next
     }
-    this.post = optimistic
     try {
-      const result = await PostRepository.setFavorite(this.getPostId(), nextFav)
-      const confirmed: PostDTO = {
-        id: optimistic.id,
-        authorId: optimistic.authorId,
-        authorName: optimistic.authorName,
-        avatarText: optimistic.avatarText,
-        grade: optimistic.grade,
-        content: optimistic.content,
-        images: optimistic.images,
-        topic: optimistic.topic,
-        likeCount: optimistic.likeCount,
-        commentCount: optimistic.commentCount,
-        favoriteCount: result.count,
-        isLiked: optimistic.isLiked,
-        isFavorited: result.active
+      const result: InteractionResult = await PostRepository.setFavorite(current.id, next)
+      this.post = {
+        id: current.id, authorId: current.authorId, authorName: current.authorName,
+        avatarText: current.avatarText, channelName: current.channelName, content: current.content,
+        cover: current.cover, time: current.time, viewCount: current.viewCount,
+        likeCount: current.likeCount, commentCount: current.commentCount,
+        favoriteCount: result.count, isLiked: current.isLiked, isFavorited: result.active
       }
-      this.post = confirmed
-      promptAction.showToast({ message: result.active ? '收藏成功' : '已取消收藏' })
+      this.toast(result.active ? '已收藏' : '已取消收藏')
     } catch (err) {
-      this.post = oldPost
-      promptAction.showToast({ message: '收藏失败，请重试' })
+      this.post = current
+      this.toast((err as Error).message)
+    } finally {
+      this.favBusy = false
     }
   }
 
-  async submitComment(): Promise<void> {
-    const content = this.inputText.trim()
-    if (!content || this.posting) {
+  private async submitComment(): Promise<void> {
+    const content: string = this.inputText.trim()
+    const current: PostDTO | null = this.post
+    if (content.length === 0 || this.posting || !current) {
       return
     }
     this.posting = true
     this.hideKeyboard()
     try {
-      const newComment = await PostRepository.addComment(this.getPostId(), content)
-      this.comments = [newComment, ...this.comments]
-      const cur = this.post
-      if (cur) {
-        const updated: PostDTO = {
-          id: cur.id,
-          authorId: cur.authorId,
-          authorName: cur.authorName,
-          avatarText: cur.avatarText,
-          grade: cur.grade,
-          content: cur.content,
-          images: cur.images,
-          topic: cur.topic,
-          likeCount: cur.likeCount,
-          commentCount: cur.commentCount + 1,
-          favoriteCount: cur.favoriteCount,
-          isLiked: cur.isLiked,
-          isFavorited: cur.isFavorited
-        }
-        this.post = updated
+      const created: CommentDTO = await PostRepository.addComment(current.id, content)
+      this.comments = [created].concat(this.comments)
+      this.post = {
+        id: current.id, authorId: current.authorId, authorName: current.authorName,
+        avatarText: current.avatarText, channelName: current.channelName, content: current.content,
+        cover: current.cover, time: current.time, viewCount: current.viewCount,
+        likeCount: current.likeCount, commentCount: current.commentCount + 1,
+        favoriteCount: current.favoriteCount, isLiked: current.isLiked, isFavorited: current.isFavorited
       }
       this.inputText = ''
-      promptAction.showToast({ message: '评论成功' })
+      this.toast('评论成功')
+      setTimeout(() => {
+        this.scroller.scrollEdge(Edge.Bottom)
+      }, 80)
     } catch (err) {
-      promptAction.showToast({ message: '评论失败，请重试' })
+      this.toast((err as Error).message)
     } finally {
       this.posting = false
     }
   }
 
-  focusCommentInput(): void {
+  private focusInput(): void {
     this.getUIContext().getFocusController().requestFocus('commentInput')
   }
 
-  hideKeyboard(): void {
+  private hideKeyboard(): void {
     this.getUIContext().getFocusController().clearFocus()
   }
 
-  goShare(): void {
-    const params: ShareRouteParam = {
-      postId: this.getPostId(),
-      title: this.post?.content ?? ''
-    }
-    HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: RoutePath.SHARE, param: params })
-  }
-
-  goCommentList(): void {
-    const params: CommentListRouteParam = { postId: this.getPostId() }
-    HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: RoutePath.COMMENT_LIST, param: params })
-  }
-
-  goProfile(): void {
-    if (!this.post) {
-      return
-    }
-    const params: ProfileRouteParam = {
-      authorId: this.post.authorId,
-      authorName: this.post.authorName
-    }
-    HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: RoutePath.USER_PROFILE, param: params })
-  }
-
-  goTopic(): void {
-    if (!this.post) {
-      return
-    }
-    const params: TopicRouteParam = { topic: this.post.topic }
-    HMRouterMgr.push({ navigationId: 'mainNavId', pageUrl: RoutePath.TOPIC, param: params })
-  }
-
-  goBack(): void {
-    const data: DetailBackData = {
-      postId: this.getPostId(),
-      likeCount: this.post?.likeCount ?? 0,
-      commentCount: this.post?.commentCount ?? 0,
-      isLiked: this.post?.isLiked ?? false,
-      isFavorited: this.post?.isFavorited ?? false
-    }
-    this.onBackData(data)
+  private goBack(): void {
     this.hideKeyboard()
-    HMRouterMgr.pop({ param: data })
+    const current: PostDTO | null = this.post
+    if (current) {
+      const data: DetailBackData = {
+        postId: current.id,
+        likeCount: current.likeCount,
+        commentCount: current.commentCount,
+        isLiked: current.isLiked,
+        isFavorited: current.isFavorited
+      }
+      HMRouterMgr.pop({ param: data })
+    } else {
+      HMRouterMgr.pop()
+    }
   }
 
-  @Builder Header(post: PostDTO) {
-    Row({ space: 10 }) {
-      Text('‹')
-        .fontSize(28)
-        .fontColor('#333333')
-        .width(24)
-        .textAlign(TextAlign.Center)
-        .onClick(() => this.goBack())
-
-      Text(post.avatarText)
-        .width(32)
-        .height(32)
-        .borderRadius(16)
-        .backgroundColor('#E8604C')
-        .fontColor(Color.White)
-        .fontSize(14)
-        .textAlign(TextAlign.Center)
-        .onClick(() => this.goProfile())
-
-      Column({ space: 2 }) {
-        Text(post.authorName).fontSize(15).fontWeight(FontWeight.Medium)
-        Text(post.grade).fontSize(11).fontColor('#999999')
+  @Builder
+  Header(): void {
+    Row({ space: 4 }) {
+      Row() {
+        Image($r('app.media.ic_back'))
+          .width(22)
+          .height(22)
       }
-      .alignItems(HorizontalAlign.Start)
-      .onClick(() => this.goProfile())
+      .width(44)
+      .height(44)
+      .justifyContent(FlexAlign.Center)
+      .borderRadius(22)
+      .onClick(() => this.goBack())
 
-      Blank()
+      if (this.post) {
+        Text(this.post.avatarText)
+          .width(34)
+          .height(34)
+          .borderRadius(17)
+          .backgroundColor('#E8604C')
+          .fontColor(Color.White)
+          .fontSize(14)
+          .textAlign(TextAlign.Center)
+          .margin({ left: 2 })
 
-      Button(this.isFollowed ? '已关注' : '关注')
-        .height(32)
-        .fontSize(13)
-        .backgroundColor(this.isFollowed ? '#F2F2F2' : '#1A3E66')
-        .fontColor(this.isFollowed ? '#666666' : Color.White)
-        .borderRadius(16)
-        .padding({ left: 16, right: 16 })
-        .onClick(() => { this.isFollowed = !this.isFollowed })
+        Column({ space: 3 }) {
+          Text(this.post.authorName)
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor('#12213A')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(this.post.channelName + ' · ' + this.post.time)
+            .fontSize(11)
+            .fontColor('#9AA6AF')
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+
+        Button(this.isFollowed ? '已关注' : '关注')
+          .height(30)
+          .fontSize(12)
+          .fontColor(this.isFollowed ? '#6B7683' : Color.White)
+          .backgroundColor(this.isFollowed ? '#F1F3F6' : '#12213A')
+          .borderRadius(15)
+          .padding({ left: 14, right: 14 })
+          .onClick(() => {
+            this.isFollowed = !this.isFollowed
+          })
+      } else {
+        Text('帖子详情')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#12213A')
+          .layoutWeight(1)
+      }
     }
     .width('100%')
-    .height(44)
-    .padding({ left: 12, right: 12 })
+    .height(56)
+    .padding({ left: 6, right: 12 })
     .backgroundColor(Color.White)
   }
 
-  @Builder Photo(url: ResourceStr, index: number) {
-    Image(url)
-      .width('100%')
-      .height(100)
-      .objectFit(ImageFit.Cover)
-      .borderRadius(10)
-      .scale({
-        x: this.pressedIndex === index ? 0.98 : 1,
-        y: this.pressedIndex === index ? 0.98 : 1
-      })
-      .animation({ duration: 120, curve: Curve.EaseInOut })
-      .onTouch((event: TouchEvent) => {
-        if (event.type === TouchType.Down) {
-          this.pressedIndex = index
-        } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-          this.pressedIndex = -1
-        }
-      })
-      .onClick(() => {
-        this.hideKeyboard()
-        this.previewIndex = index
-        this.zoomScale = 1
-        this.swiperController.changeIndex(index, false)
-      })
-  }
+  @Builder
+  PostCard(): void {
+    Column({ space: 12 }) {
+      Text(this.post ? this.post.content : '')
+        .width('100%')
+        .fontSize(16)
+        .fontColor('#1B2430')
+        .lineHeight(26)
 
-  @Builder ImageGrid(post: PostDTO) {
-    if (post.images.length > 0) {
-      Grid() {
-        ForEach(post.images, (url: ResourceStr, index: number) => {
-          GridItem() {
-            this.Photo(url, index)
-          }
-        }, (url: string, index: number) => index.toString())
+      if (this.post && this.post.cover !== null) {
+        Image(this.post.cover)
+          .width('100%')
+          .aspectRatio(1.45)
+          .objectFit(ImageFit.Cover)
+          .borderRadius(12)
+          .backgroundColor('#EDEFF2')
+          .onClick(() => {
+            this.previewVisible = true
+          })
       }
-      .columnsTemplate('1fr 1fr')
-      .rowsTemplate(post.images.length <= 2 ? '1fr' : '1fr 1fr')
-      .columnsGap(8)
-      .rowsGap(8)
-      .height(post.images.length <= 2 ? 108 : 208)
+
+      Row({ space: 8 }) {
+        Text(this.post ? this.post.channelName : '')
+          .fontSize(11)
+          .fontColor('#2F6FB5')
+          .backgroundColor('#EAF2FC')
+          .borderRadius(10)
+          .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+
+        Text(this.post ? this.post.time : '')
+          .fontSize(11)
+          .fontColor('#9AA6AF')
+
+        Blank()
+
+        Text(this.post ? this.post.viewCount + ' 浏览' : '')
+          .fontSize(11)
+          .fontColor('#9AA6AF')
+      }
       .width('100%')
-      .padding({ left: 16, right: 16 })
-      .margin({ top: 12 })
     }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(16)
+    .backgroundColor(Color.White)
+    .borderRadius(16)
   }
 
-  @Builder CommentRow(item: CommentDTO) {
+  @Builder
+  CommentItem(item: CommentDTO): void {
     Row({ space: 10 }) {
       Text(item.avatarText)
-        .width(28)
-        .height(28)
-        .borderRadius(14)
-        .backgroundColor('#E0E8F5')
+        .width(30)
+        .height(30)
+        .borderRadius(15)
+        .backgroundColor('#E7ECF3')
         .fontColor('#5A76A3')
         .fontSize(12)
         .textAlign(TextAlign.Center)
 
       Column({ space: 4 }) {
         Row({ space: 6 }) {
-          Text(item.name).fontSize(13).fontWeight(FontWeight.Medium)
-          Text(item.time).fontSize(11).fontColor('#AAAAAA')
+          Text(item.name).fontSize(13).fontWeight(FontWeight.Medium).fontColor('#243040')
+          Text(item.time).fontSize(11).fontColor('#A6AEB8')
         }
-        Text(item.content).fontSize(13).fontColor('#333333').lineHeight(19)
+
+        Text(item.content)
+          .width('100%')
+          .fontSize(13)
+          .fontColor('#3A4552')
+          .lineHeight(20)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 10, bottom: 10 })
     .alignItems(VerticalAlign.Top)
+    .padding({ top: 10, bottom: 10 })
   }
 
-  @Builder ActionIcon(symbol: string, label: string, color: ResourceColor, onClick: () => void) {
-    Column({ space: 2 }) {
-      Text(symbol).fontSize(19).fontColor(color)
-      Text(label).fontSize(10).fontColor('#888888')
-    }
-    .onClick(onClick)
-  }
-
-  @Builder InteractionBar() {
-    Row({ space: 8 }) {
-      TextInput({ placeholder: '说点什么吧', text: this.inputText })
-        .id('commentInput')
-        .height(36)
-        .layoutWeight(1)
-        .backgroundColor(this.isInputFocused ? '#EBF1F8' : '#F2F2F2')
-        .borderRadius(18)
-        .fontSize(13)
-        .enterKeyType(EnterKeyType.Send)
-        .onChange((value: string) => { this.inputText = value })
-        .onFocus(() => { this.isInputFocused = true })
-        .onBlur(() => { this.isInputFocused = false })
-        .onSubmit(() => this.submitComment())
-
-      if (this.inputText.trim().length > 0) {
-        Button('发送')
-          .height(32)
+  @Builder
+  CommentCard(): void {
+    Column() {
+      Row({ space: 6 }) {
+        Text('评论')
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#12213A')
+        Text(this.post ? this.post.commentCount.toString() : '0')
           .fontSize(12)
-          .borderRadius(16)
-          .opacity(this.posting ? 0.5 : 1)
-          .enabled(!this.posting)
-          .onClick(() => this.submitComment())
+          .fontColor('#9AA6AF')
+        Blank()
+        Text('说点什么')
+          .fontSize(12)
+          .fontColor('#2F6FB5')
+          .onClick(() => this.focusInput())
       }
+      .width('100%')
+      .margin({ bottom: 4 })
 
-      Row({ space: 12 }) {
-        this.ActionIcon('↗', '分享', '#666666', () => this.goShare())
-        this.ActionIcon('▤', '评论', '#666666', () => this.focusCommentInput())
-
-        // 收藏/点赞：直接内联读 @Local 状态，避免 @Builder 按值传参不刷新
-        Column({ space: 2 }) {
-          Text(this.post?.isFavorited ? '★' : '☆')
-            .fontSize(19).fontColor(this.post?.isFavorited ? '#F5A623' : '#666666')
-          Text('收藏').fontSize(10).fontColor('#888888')
+      if (this.commentsLoading) {
+        Row({ space: 6 }) {
+          LoadingProgress().width(16).height(16).color('#9AA6AF')
+          Text('评论加载中…').fontSize(12).fontColor('#9AA6AF')
         }
-        .onClick(() => this.toggleFavorite())
-
-        Column({ space: 2 }) {
-          Text(this.post?.isLiked ? '♥' : '♡')
-            .fontSize(19).fontColor(this.post?.isLiked ? '#E8604C' : '#666666')
-          Text('点赞').fontSize(10).fontColor('#888888')
+        .width('100%')
+        .padding({ top: 12, bottom: 12 })
+      } else if (this.comments.length === 0) {
+        Column({ space: 4 }) {
+          Text('还没有评论').fontSize(13).fontColor('#6B7683')
+          Text('来抢个沙发，和作者聊聊').fontSize(11).fontColor('#A6AEB8')
         }
-        .onClick(() => this.toggleLike())
+        .width('100%')
+        .padding({ top: 18, bottom: 18 })
+        .alignItems(HorizontalAlign.Center)
+      } else {
+        ForEach(this.comments, (item: CommentDTO) => {
+          this.CommentItem(item)
+        }, (item: CommentDTO) => item.id)
       }
     }
     .width('100%')
-    .height(58)
-    .padding({ left: 12, right: 12 })
+    .padding(16)
     .backgroundColor(Color.White)
-    .border({ width: { top: 1 }, color: '#EEEEEE' })
+    .borderRadius(16)
   }
 
-  @Builder FullScreenPreview() {
-    Stack({ alignContent: Alignment.TopEnd }) {
-      Swiper(this.swiperController) {
-        ForEach(this.post?.images ?? [], (url: ResourceStr, i: number) => {
-          Image(url)
-            .width('100%')
-            .height('100%')
-            .objectFit(ImageFit.Contain)
-            .scale({
-              x: i === this.previewIndex ? this.zoomScale : 1,
-              y: i === this.previewIndex ? this.zoomScale : 1
-            })
-        }, (url: ResourceStr, i: number) => i.toString())
-      }
-      .width('100%')
-      .height('100%')
-      .loop(false)
-      .onChange((index: number) => {
-        this.previewIndex = index
-        this.zoomScale = 1
-      })
-      .gesture(
-        PinchGesture({ fingers: 2 })
-          .onActionUpdate((event: PinchGestureEvent) => {
-            this.zoomScale = Math.max(1, Math.min(3, event.scale))
-          })
-      )
-
-      Text('×')
-        .fontSize(26)
+  @Builder
+  ErrorView(): void {
+    Column({ space: 10 }) {
+      Image($r('app.media.ic_empty')).width(72).height(72).opacity(0.8)
+      Text('内容加载不出来').fontSize(16).fontWeight(FontWeight.Medium).fontColor('#12213A')
+      Text(this.errorMsg)
+        .fontSize(12)
+        .fontColor('#8A94A0')
+        .textAlign(TextAlign.Center)
+        .lineHeight(18)
+        .padding({ left: 40, right: 40 })
+      Text('后端服务没启动时，接口会超时，页面就会停在这里')
+        .fontSize(11)
+        .fontColor('#B0B8C1')
+        .textAlign(TextAlign.Center)
+        .padding({ left: 40, right: 40 })
+      Button('重新加载')
+        .height(36)
+        .fontSize(14)
         .fontColor(Color.White)
-        .padding(12)
+        .backgroundColor('#12213A')
+        .borderRadius(18)
+        .padding({ left: 24, right: 24 })
+        .margin({ top: 6 })
+        .onClick(() => this.loadAll())
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .justifyContent(FlexAlign.Center)
+  }
+
+  @Builder
+  BottomBar(): void {
+    Row({ space: 8 }) {
+      TextInput({ placeholder: '说点什么吧', text: this.inputText })
+        .id('commentInput')
+        .height(38)
+        .layoutWeight(1)
+        .backgroundColor(this.isInputFocused ? '#EEF3FA' : '#F3F5F8')
+        .borderRadius(19)
+        .fontSize(13)
+        .padding({ left: 14, right: 14 })
+        .enterKeyType(EnterKeyType.Send)
+        .onChange((value: string) => {
+          this.inputText = value
+        })
+        .onFocus(() => {
+          this.isInputFocused = true
+        })
+        .onBlur(() => {
+          this.isInputFocused = false
+        })
+        .onSubmit(() => this.submitComment())
+
+      Button('发送')
+        .height(34)
+        .fontSize(13)
+        .fontColor(Color.White)
+        .backgroundColor('#12213A')
+        .borderRadius(17)
+        .padding({ left: 16, right: 16 })
+        .enabled(this.inputText.trim().length > 0 && !this.posting)
+        .opacity(this.inputText.trim().length > 0 ? 1 : 0.35)
+        .onClick(() => this.submitComment())
+
+      Column({ space: 2 }) {
+        Image(this.post && this.post.isFavorited ? $r('app.media.ic_star_filled') : $r('app.media.ic_star'))
+          .width(22)
+          .height(22)
+        Text(this.post && this.post.favoriteCount > 0 ? this.post.favoriteCount.toString() : '收藏')
+          .fontSize(10)
+          .fontColor('#8A94A0')
+      }
+      .width(38)
+      .onClick(() => this.toggleFavorite())
+
+      Column({ space: 2 }) {
+        Image(this.post && this.post.isLiked ? $r('app.media.ic_heart_filled') : $r('app.media.ic_heart'))
+          .width(22)
+          .height(22)
+        Text(this.post ? this.post.likeCount.toString() : '0')
+          .fontSize(10)
+          .fontColor('#8A94A0')
+      }
+      .width(38)
+      .onClick(() => this.toggleLike())
+    }
+    .width('100%')
+    .height(60)
+    .padding({ left: 12, right: 10, bottom: 6 })
+    .backgroundColor(Color.White)
+    .border({ width: { top: 1 }, color: '#EEF0F3' })
+  }
+
+  @Builder
+  PreviewOverlay(): void {
+    Stack({ alignContent: Alignment.TopEnd }) {
+      if (this.post && this.post.cover !== null) {
+        Image(this.post.cover)
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Contain)
+      }
+
+      Text('关闭')
+        .fontSize(13)
+        .fontColor(Color.White)
+        .backgroundColor('#66000000')
+        .borderRadius(14)
+        .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+        .margin({ top: 48, right: 16 })
         .onClick(() => {
-          this.previewIndex = -1
-          this.zoomScale = 1
+          this.previewVisible = false
         })
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#000000')
-  }
-
-  @Builder Content(post: PostDTO) {
-    Column({ space: 0 }) {
-      Text(post.content)
-        .width('100%')
-        .fontSize(15)
-        .fontColor('#222222')
-        .lineHeight(22)
-        .padding({ left: 16, right: 16, top: 12, bottom: 4 })
-
-      this.ImageGrid(post)
-
-      Text(post.topic)
-        .fontSize(12)
-        .fontColor('#2F6FB5')
-        .backgroundColor('#EAF2FC')
-        .borderRadius(14)
-        .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-        .margin({ left: 16, top: 12 })
-        .onClick(() => this.goTopic())
-
-      Text(`评论 (${post.commentCount})  ›`)
-        .width('100%')
-        .fontSize(15)
-        .fontWeight(FontWeight.Medium)
-        .fontColor('#222222')
-        .padding({ left: 16, right: 16, top: 18, bottom: 6 })
-        .onClick(() => this.goCommentList())
-
-      ForEach(this.comments, (item: CommentDTO) => {
-        this.CommentRow(item)
-      }, (item: CommentDTO) => item.id)
-    }
-    .width('100%')
-    .justifyContent(FlexAlign.Start)
-    .backgroundColor(Color.White)
+    .backgroundColor('#F0000000')
+    .onClick(() => {
+      this.previewVisible = false
+    })
   }
 
   build() {
-    Stack({ alignContent: Alignment.TopStart }) {
+    Stack() {
       Column() {
-        if (this.post) {
-          this.Header(this.post)
-        }
+        this.Header()
 
-        Scroll(this.scroller) {
-          // 固定一个顶部对齐的内容容器：避免加载态/错误态的固定高度、
-          // 居中对齐在切换到正文分支后被复用，导致作者栏下方出现大块留白
-          Column() {
-            if (this.loading) {
-              Column() {
-                LoadingProgress().color('#0A59F7').width(40).height(40)
-                Text('加载中...').fontSize(13).fontColor('#999999').margin({ top: 12 })
-              }
-              .width('100%')
-              .padding({ top: 96, bottom: 96 })
-            } else if (this.errorMsg.length > 0) {
-              Column() {
-                Text(this.errorMsg)
-                  .fontSize(14).fontColor('#999999')
-                  .onClick(() => this.loadData())
-                Text('点击重试')
-                  .fontSize(13).fontColor('#2F6FB5').margin({ top: 8 })
-                  .onClick(() => this.loadData())
-              }
-              .width('100%')
-              .padding({ top: 96, bottom: 96 })
-            } else if (this.post) {
-              this.Content(this.post)
-            }
+        if (this.loading) {
+          Column({ space: 12 }) {
+            LoadingProgress().width(34).height(34).color('#12213A')
+            Text('正在加载…').fontSize(13).fontColor('#8A94A0')
           }
           .width('100%')
-          .justifyContent(FlexAlign.Start)
-        }
-        .layoutWeight(1)
-        .scrollBar(BarState.Off)
-        .backgroundColor(Color.White)
+          .layoutWeight(1)
+          .justifyContent(FlexAlign.Center)
+        } else if (this.errorMsg.length > 0) {
+          this.ErrorView()
+        } else if (this.post) {
+          Scroll(this.scroller) {
+            Column({ space: 10 }) {
+              this.PostCard()
+              this.CommentCard()
+            }
+            .width('100%')
+            // Scroll 在内容比视口短时会默认居中，这里强制至少撑满视口并顶部对齐，
+            // 否则作者栏和正文之间会空出一大段（评论少的时候特别明显）
+            .constraintSize({ minHeight: '100%' })
+            .justifyContent(FlexAlign.Start)
+            .padding({ left: 12, right: 12, top: 10, bottom: 16 })
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
+          .edgeEffect(EdgeEffect.Spring)
+          .onClick(() => {
+            if (this.isInputFocused) {
+              this.hideKeyboard()
+            }
+          })
 
-        this.InteractionBar()
+          this.BottomBar()
+        }
       }
       .width('100%')
       .height('100%')
-      .padding({ top: this.topSafeHeight })
-      .backgroundColor(Color.White)
-      .onClick(() => {
-        if (this.isInputFocused) {
-          this.hideKeyboard()
-        }
-      })
+      .padding({ top: this.topSafe })
+      .backgroundColor('#F4F5F7')
 
-      if (this.previewIndex >= 0) {
-        this.FullScreenPreview()
+      if (this.previewVisible) {
+        this.PreviewOverlay()
       }
     }
     .width('100%')

@@ -171,7 +171,7 @@ export struct PostPage{
       Row() {
         Text('‹').fontSize(30).fontColor('#2E3136').width(44).height(44)
           .textAlign(TextAlign.Center)
-          .onClick(() => { HMRouterMgr.replace({ navigationId: 'mainNavId', pageUrl: 'FindPage' }) })
+          .onClick(() => { HMRouterMgr.pop({ navigationId: 'mainNavId' }) })
       }.width('100%').padding({ left: 10 }).justifyContent(FlexAlign.Start)
     }.width('100%').height(48).backgroundColor('#F4F6F8')
   }
@@ -334,7 +334,9 @@ export struct PostPage{
           buttons: [{ text: '好的', color: '#C34E2C' }]
         }).then(() => {
           self.resetForm()
-          HMRouterMgr.replace({ navigationId: 'mainNavId', pageUrl: 'FindPage' })
+          // 返回上一页（MainPage），不能用 replace：replace 会把 MainPage 顶掉，
+          // 导致底部导航栏（挂在 MainPage 的 HdsTabs）消失
+          HMRouterMgr.pop({ navigationId: 'mainNavId' })
         }).catch(() => {
           self.resetForm()
         })
