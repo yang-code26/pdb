@@ -78,14 +78,12 @@ export struct RegisterPage {
               Span('《跑道白用户服务协议》').fontColor('#FF8A5C')
                 .onClick(() => {
                   HMRouterMgr.push({
-                    navigationId:'mainNavigation',
                     pageUrl: 'UserAgreementPage'
                   })
                 })
               Span('《跑道白校园运动安全告知》').fontColor('#FF8A5C')
                 .onClick(() => {
                   HMRouterMgr.push({
-                    navigationId:'mainNavigation',
                     pageUrl: 'SportSafetyNoticePage'
                   })
                 })
@@ -93,7 +91,6 @@ export struct RegisterPage {
               Span('《跑道白隐私政策》').fontColor('#FF8A5C')
                 .onClick(() => {
                   HMRouterMgr.push({
-                    navigationId:'mainNavigation',
                     pageUrl: 'PrivacyPolicyPage'
                   })
                 })
@@ -146,7 +143,6 @@ export struct RegisterPage {
             Span('去登录').fontColor('#FF8A5C')
               .onClick(() => {
                 HMRouterMgr.push({
-                  navigationId:'mainNavigation',
                   pageUrl: 'LoginPage'
                 })
               })
