@@ -260,7 +260,6 @@ class PostRepository {
 @HMRouter({ pageUrl: 'DetailsPage' })
 @ComponentV2
 export struct DetailsPage {
-  // 兼容两种传参：HMRouter 的 param 与直接构造时传入的 @Param
   @Param postId: string = ''
   @Local resolvedId: string = ''
   @Local post: PostDTO | null = null
@@ -291,7 +290,6 @@ export struct DetailsPage {
       this.loadAll()
       return
     }
-    // 路由参数偶尔会晚一帧就绪，这里补一次；仍取不到才报错，避免白屏
     this.retryTimer = setTimeout(() => {
       if (this.resolveId().length > 0) {
         this.loadAll()
