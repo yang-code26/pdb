@@ -1,14 +1,6 @@
-
 import { axiosUtil, ResponseVO } from "@pdb/network"
 import { PreferencesUtil } from "@pura/harmony-utils";
 
-// @ObservedV2
-// export class LoginUser{
-//   @Trace phoneNumber:string = ""
-//   // @Trace code:string=""
-//   //demo后端登录接口,密码有页面输入框传入，后端用sha256(密码+手机号)校验
-//   @Trace passWord:string = ''
-// }
 export class LoginParam{
    phoneNumber:string = ""
    passWord:string = ''

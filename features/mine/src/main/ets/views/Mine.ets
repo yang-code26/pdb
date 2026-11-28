@@ -15,7 +15,6 @@ interface MineEntryInfo {
   color: string
 }
 
-// 详情页只需要 id，正文/标签/评论由两边共用的数据源按 id 取，保证卡片和详情一致
 interface MinePostRouteParam {
   id: string,
   img: Resource,
@@ -24,7 +23,6 @@ interface MinePostRouteParam {
   likes: string
 }
 
-// 六款默认头像，按 user_id 哈希分配：同一用户固定同一张，不同用户尽量分散
 const DEFAULT_AVATARS: Resource[] = [
   $r('app.media.avatar_01'),
   $r('app.media.avatar_02'),
@@ -75,7 +73,6 @@ export struct Mine {
   @Local currentName: string = '跑友'
   // 默认头像：按 user_id 稳定分配，不同用户不同图、同一用户每次登录同一张
   @Local currentAvatar: Resource = $r('app.media.avatar_06')
-  // 状态栏高度（vp），写死一个经验值；收起后的顶栏靠它避开状态栏，否则昵称会和时间重叠
   private readonly safeTop: number = 25
 
   aboutToAppear(): void {
@@ -85,8 +82,6 @@ export struct Mine {
     this.loadTab(0)
   }
 
-  // 首次显示由 aboutToAppear 负责，之后才由可见性变化触发刷新，
-  // 否则进页面本来就会请求一遍，再触发一次等于白跑一趟
   private firstShow: boolean = true
 
   // 静默刷新资料、统计和当前 Tab：不显示"加载中"，避免页面闪一下
@@ -213,6 +208,7 @@ export struct Mine {
     }
     return t
   }
+
 
   private mix(from: number, to: number): number {
     return from + (to - from) * this.folded()

@@ -9,22 +9,25 @@ import { promptAction, router } from '@kit.ArkUI'
 export struct PrivacyPage {
   @Local count: number = 3
   private jumpTimer: number = 0
+  private goNext(): void {
+    clearTimeout(this.jumpTimer)
+    const token = PreferencesUtil.getSync('token', '') as string
+    if (token.length > 0) {
+      // 登录过 → 回首页
+      router.replaceUrl({ url: 'pages/MainPage' })
+    } else {
+      // 没登录 → 去登录页
+      HMRouterMgr.replace({
+        navigationId: 'mainNavigation',
+        pageUrl: 'LoginPage'
+      })
+    }
+  }
   private runCountDown():void{
     this.jumpTimer = setTimeout(() => {
       this.count--
       if (this.count<=0) {
-        clearTimeout(this.jumpTimer)
-        const token = PreferencesUtil.getSync('token', '') as string
-        if (token.length > 0) {
-          // 登录过 → 回首页
-          router.replaceUrl({ url: 'pages/MainPage' })
-        } else {
-          // 没登录 → 去登录页
-          HMRouterMgr.replace({
-            navigationId: 'mainNavigation',
-            pageUrl: 'LoginPage'
-          })
-        }
+        this.goNext()
       }else {
         this.runCountDown()
       }
@@ -83,11 +86,7 @@ export struct PrivacyPage {
       .alignSelf(ItemAlign.Center)
       .type(ButtonType.Capsule)
       .onClick(() => {
-        clearTimeout(this.jumpTimer)
-        HMRouterMgr.push({
-          navigationId: 'mainNavigation',
-          pageUrl: 'LoginPage'
-        })
+        this.goNext()
       })
       .position({right:20, bottom: 15 })
       .backgroundColor('#54000000')

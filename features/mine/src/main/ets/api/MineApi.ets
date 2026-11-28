@@ -106,7 +106,7 @@ export class MineApi {
     return axiosUtil.put<string>('/users', p)
   }
 
-  // 发送验证码（演示项目固定返回 123456）
+  // 发送验证码（固定返回 123456）
   static sendCode(phoneNumber: string): Promise<ResponseVO<string>> {
     const param: SmsParam = { phoneNumber: phoneNumber }
     return axiosUtil.post<string>('/sms', param)
@@ -118,7 +118,6 @@ export class MineApi {
     return axiosUtil.post<string>('/users/change-password', param)
   }
 
-  // ==================== 「我的」三个 Tab ====================
   // 顶部四个统计数字：累计里程 / 有效打卡 / 帖子数 / 获赞总数
   static getRunStats(): Promise<ResponseVO<RunStatsVO>> {
     return axiosUtil.get<RunStatsVO>('/user/run-stats')
@@ -139,7 +138,6 @@ export class MineApi {
     return axiosUtil.get<PostVO[]>('/post/my-likes')
   }
 
-  // ==================== 帖子详情页 ====================
   // 帖子详情（后端会顺带 +1 浏览量）
   static getPostDetail(id: string): Promise<ResponseVO<PostVO>> {
     return axiosUtil.get<PostVO>('/post/detail?id=' + id)
