@@ -68,7 +68,7 @@ export struct SetPage {
                       })
                   } else {
                     Text(item.icon).fontSize(18).fontColor('#BBBBBB')
-
+                    
                   }
                 }
                 .width('100%')
